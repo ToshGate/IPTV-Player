@@ -25,10 +25,10 @@ Imagens ilustrativas, com canais e programas fictícios (nenhum dado real).
 
 <table>
   <tr>
-    <td align="center"><img src="screenshots/ecra_inicial.jpg" width="220" alt="Ecrã inicial vazio"><br><sub>Ecrã inicial</sub></td>
-    <td align="center"><img src="screenshots/lista_canais.jpg" width="220" alt="Lista de canais com pesquisa"><br><sub>Pesquisa de canais</sub></td>
-    <td align="center"><img src="screenshots/favoritos.jpg" width="220" alt="Ecrã de favoritos"><br><sub>Favoritos</sub></td>
-    <td align="center"><img src="screenshots/reprodutor_epg.jpg" width="220" alt="Reprodutor com guia de programação"><br><sub>Reprodutor + EPG</sub></td>
+    <td align="center"><img src="screenshots/ecra_inicial.jpg" width="220" height="434" alt="Ecrã inicial vazio"><br><sub>Ecrã inicial</sub></td>
+    <td align="center"><img src="screenshots/lista_canais.jpg" width="220" height="434" alt="Lista de canais com pesquisa"><br><sub>Pesquisa de canais</sub></td>
+    <td align="center"><img src="screenshots/favoritos.jpg" width="220" height="434" alt="Ecrã de favoritos"><br><sub>Favoritos</sub></td>
+    <td align="center"><img src="screenshots/reprodutor_epg.jpg" width="220" height="434" alt="Reprodutor com guia de programação"><br><sub>Reprodutor + EPG</sub></td>
   </tr>
 </table>
 
@@ -36,8 +36,8 @@ Imagens ilustrativas, com canais e programas fictícios (nenhum dado real).
 
 <table>
   <tr>
-    <td align="center"><img src="screenshots/tv_lista_canais.jpg" width="400" alt="Android TV: lista de canais"><br><sub>Lista de canais</sub></td>
-    <td align="center"><img src="screenshots/tv_stream_epg.jpg" width="400" alt="Android TV: stream com guia EPG"><br><sub>Stream + EPG</sub></td>
+    <td align="center"><img src="screenshots/tv_lista_canais.jpg" width="440" height="248" alt="Android TV: lista de canais"><br><sub>Lista de canais</sub></td>
+    <td align="center"><img src="screenshots/tv_stream_epg.jpg" width="440" height="248" alt="Android TV: stream com guia EPG"><br><sub>Stream + EPG</sub></td>
   </tr>
 </table>
 
