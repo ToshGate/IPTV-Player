@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="40dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"
+            android:text="@string/tv_settings"
+            android:textColor="@color/on_surface"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/rowVpn"
+            style="@style/TvSettingsRow">
+            <TextView style="@style/TvSettingsRowTitle" android:text="@string/tv_vpn" />
+            <TextView
+                android:id="@+id/vpnStatusLabel"
+                style="@style/TvSettingsRowSubtitle"
+                tools:text="Desligado"
+                tools:ignore="MissingPrefix" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowSyncEpg"
+            style="@style/TvSettingsRow">
+            <TextView style="@style/TvSettingsRowTitle" android:text="@string/tv_sync_epg" />
+            <TextView
+                android:id="@+id/epgLastSyncLabel"
+                style="@style/TvSettingsRowSubtitle"
+                tools:text="Última sincronização: nunca"
+                tools:ignore="MissingPrefix" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowAddSource"
+            style="@style/TvSettingsRow">
+            <TextView style="@style/TvSettingsRowTitle" android:text="Adicionar fonte" />
+            <TextView style="@style/TvSettingsRowSubtitle" android:text="Playlist M3U, URL Xtream ou ficheiro local" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowTheme"
+            style="@style/TvSettingsRow">
+            <TextView style="@style/TvSettingsRowTitle" android:text="Tema" />
+            <TextView
+                android:id="@+id/themeLabel"
+                style="@style/TvSettingsRowSubtitle"
+                tools:text="Escuro"
+                tools:ignore="MissingPrefix" />
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>

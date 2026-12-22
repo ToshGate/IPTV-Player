@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path android:fillColor="#1C2129" android:pathData="M0,0h320v180h-320z" />
+    <!-- TV + play glyph, reused proportions from the app icon's foreground -->
+    <path
+        android:fillColor="#F0B000"
+        android:pathData="M55,58h90a14,14 0,0 1,14 14v50a14,14 0,0 1,-14 14h-90a14,14 0,0 1,-14 -14v-50a14,14 0,0 1,14 -14z" />
+    <path android:fillColor="#1C2129" android:pathData="M95,78l34,20 -34,20z" />
+    <path android:fillColor="#F0B000" android:pathData="M90,142h30v10h-30z" />
+    <path android:fillColor="#F0B000" android:pathData="M70,152h70v6h-70z" />
+</vector>

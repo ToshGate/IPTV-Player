@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Same colours and day/night behaviour as the phone app (Theme.IptvPlayer, from the
+         shared src/main) — nothing TV-specific needed at the colour level. This exists as its
+         own style mainly so TV-only attributes can be added here later without touching the
+         shared theme the phone app depends on. -->
+    <style name="Theme.IptvPlayer.Tv" parent="Theme.IptvPlayer" />
+
+</resources>

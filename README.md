@@ -1,12 +1,21 @@
 # IPTV Player
 
+<p align="center">
+  <img alt="Android 7.0+" src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white">
+  <img alt="Android TV" src="https://img.shields.io/badge/Android%20TV-suportado-3DDC84?logo=androidtv&logoColor=white">
+  <img alt="Versão" src="https://img.shields.io/badge/versão-1.7.0-blue">
+  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white">
+  <img alt="Licença MIT" src="https://img.shields.io/badge/licença-MIT-green">
+  <img alt="Desenvolvido com IA" src="https://img.shields.io/badge/desenvolvido%20com-IA-orange">
+</p>
+
 > ⚠️ **Projeto desenvolvido com apoio de IA.** Grande parte do código deste repositório foi
 > escrita com assistência do Claude (Anthropic) — desde a arquitetura inicial até à generalidade
 > das funcionalidades e correções. Tem isso em conta ao avaliar/rever o código.
 
 App Android nativa (Kotlin) para reprodução de listas IPTV (M3U/M3U8, incluindo Xtream Codes),
 com guia de programação (EPG/XMLTV), favoritos, e um leitor de vídeo com gestos, Picture-in-Picture
-e Ecrã inteiro.
+e Ecrã inteiro. Inclui uma versão dedicada a **Android TV**, pensada para comando (D-pad).
 
 ## Screenshots
 
@@ -18,6 +27,22 @@ e Ecrã inteiro.
     <td align="center"><img src="screenshots/reprodutor_epg.jpg" width="220" alt="Reprodutor com guia de programação"><br><sub>Reprodutor + EPG</sub></td>
   </tr>
 </table>
+
+## Duas versões: telemóvel e Android TV
+
+O projeto gera duas apps a partir do mesmo código (*product flavors*):
+
+| Variante | Pacote | Para quê |
+|----------|--------|----------|
+| `mobile` | `com.tosh.iptvplayer` | Telemóveis e tablets (ecrã tátil) |
+| `tv` | `com.tosh.iptvplayer.tv` | Boxes e TVs Android TV, controlo por comando |
+
+A versão TV mostra primeiro a lista de canais em ecrã inteiro; ao escolher um canal, o stream
+ocupa a maior parte do ecrã (com o guia EPG por cima) e a lista fica à esquerda. Passados alguns
+segundos de reprodução estável, entra em **ecrã inteiro** só com o vídeo; qualquer tecla do
+comando volta à lista. O buffer é fixo (5 s), há teclas de canal seguinte/anterior, favoritos
+(pressão longa em OK) e reconexão automática. Instala-se lado a lado com a versão de telemóvel.
+
 
 ## Funcionalidades
 
@@ -40,6 +65,7 @@ e Ecrã inteiro.
 - [Room](https://developer.android.com/training/data-storage/room) para persistência local
   (fontes, canais, favoritos, EPG em cache), com migrações reais entre versões do esquema
 - OkHttp para pedidos de rede
+- [WireGuard](https://www.wireguard.com/) (opcional) para ligar a lista IPTV através de uma VPN, com os perfis guardados cifrados no Keystore do Android
 - Material Components 3, com paleta de cores própria (clara/escura) e tipografia dedicada
 
 ## Compilar
@@ -47,7 +73,9 @@ e Ecrã inteiro.
 1. Abre a pasta do projeto no Android Studio (versão recente recomendada).
 2. Deixa o Gradle sincronizar — todas as dependências vêm do Maven Central/Google, não é preciso
    nenhuma chave ou configuração adicional.
-3. Corre num dispositivo ou emulador com Android 6.0 (API 23) ou superior.
+3. Escolhe a variante (`mobile` ou `tv`) em *Build Variants*, ou usa a linha de comandos:
+   `./gradlew installMobileDebug` / `./gradlew installTvDebug`.
+4. Corre num dispositivo ou emulador com Android 7.0 (API 24) ou superior.
 
 Não há nenhuma chave de API, credencial ou configuração de assinatura no repositório — a app não
 depende de nenhum serviço de terceiros além dos servidores IPTV que o próprio utilizador configurar
@@ -58,7 +86,8 @@ dentro da app.
 Para gerar uma build de release assinada, copia `keystore.properties.example` para
 `keystore.properties` (na raiz do projeto) e preenche com os dados da tua keystore. Esse ficheiro
 nunca é submetido ao repositório (está no `.gitignore`). Sem ele, a build `release` continua a
-compilar normalmente, apenas sem assinatura.
+compilar normalmente, apenas sem assinatura. Para gerar os APK:
+`./gradlew assembleMobileRelease` e `./gradlew assembleTvRelease`.
 
 ## Notas
 
@@ -70,4 +99,4 @@ compilar normalmente, apenas sem assinatura.
 
 ## Licença
 
-[MIT](LICENSE) — © 2026 Tosh
+[MIT](LICENSE) — © 2026 ToshGate

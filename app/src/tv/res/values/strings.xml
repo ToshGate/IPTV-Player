@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_all_channels">Todos os canais</string>
+    <string name="tv_favorites">Favoritos</string>
+    <string name="tv_settings">Definições</string>
+    <string name="tv_no_channels">Nenhum canal. Adiciona uma fonte em Definições.</string>
+    <string name="tv_no_favorites">Ainda não tens canais favoritos. Mantém premido OK num canal para o adicionar.</string>
+    <string name="tv_vpn">VPN</string>
+    <string name="tv_sync_epg">Sincronizar EPG agora</string>
+    <string name="tv_epg_syncing">A sincronizar…</string>
+    <string name="tv_epg_synced">EPG sincronizado</string>
+    <string name="tv_add_profile">Adicionar perfil</string>
+    <string name="tv_connect">Ligar</string>
+    <string name="tv_disconnect">Desligar</string>
+</resources>

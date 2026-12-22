@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Android TV boxes have no touchscreen and no telephony; declaring both as not required
+         keeps this installable there (and is what the Play Store checks for a TV listing). -->
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+
+    <application
+        android:banner="@drawable/tv_banner"
+        tools:node="merge">
+
+        <!-- This variant's entry point is TvMainActivity (below), not the phone's MainActivity —
+             remove just its LAUNCHER intent-filter here so the TV launcher doesn't list two
+             icons; MainActivity's code still compiles in (unused) since everything in src/main
+             is shared, but nothing points a user at it on this flavor. -->
+        <activity android:name=".ui.MainActivity" android:exported="false">
+            <intent-filter tools:node="remove">
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.TvMainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
+            android:theme="@style/Theme.IptvPlayer.Tv">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.TvSettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.IptvPlayer.Tv" />
+
+        <activity
+            android:name=".ui.TvVpnActivity"
+            android:exported="false"
+            android:theme="@style/Theme.IptvPlayer.Tv" />
+
+    </application>
+
+</manifest>

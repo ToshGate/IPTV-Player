@@ -24,8 +24,8 @@ android {
         applicationId = "com.tosh.iptvplayer"
         minSdk = 24
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.6.0"
+        versionCode = 10
+        versionName = "1.7.0"
     }
 
     signingConfigs {
@@ -46,6 +46,26 @@ android {
             if (hasKeystoreProperties) {
                 signingConfig = signingConfigs.getByName("release")
             }
+        }
+    }
+
+    // Two installable apps sharing one codebase: the phone/tablet UI (unchanged, still just
+    // "main") and a new remote-friendly UI for Android TV boxes. Everything flavor-agnostic
+    // (data/, db/, model/, util/, IptvApplication) stays in src/main and is compiled into both;
+    // only src/tv adds the TV-specific Activities and layouts. The mobile flavor adds nothing of
+    // its own — it IS src/main — so the existing phone app is untouched by this split.
+    flavorDimensions += "platform"
+    productFlavors {
+        create("mobile") {
+            dimension = "platform"
+        }
+        create("tv") {
+            dimension = "platform"
+            // A different applicationId means this installs as a separate app rather than
+            // replacing the phone one — relevant mainly if ever side-loaded onto the same
+            // device, but harmless either way for a box.
+            applicationIdSuffix = ".tv"
+            versionNameSuffix = "-tv"
         }
     }
 

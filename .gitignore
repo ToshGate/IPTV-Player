@@ -29,3 +29,10 @@ Thumbs.db
 
 # Log/output files
 *.log
+
+# Chaves de assinatura e binarios (nunca publicar)
+*.p12
+key store
+key_store
+*.apk
+*.aab
