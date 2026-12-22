@@ -20,6 +20,7 @@ Todas as alterações relevantes deste projeto. Formato inspirado em
 - Exemplos de endereços nos formulários passam a usar `https://exemplo.pt`.
 - Licença e documentação: autor indicado apenas como ToshGate.
 - `.gitignore` reforçado para chaves de assinatura e ficheiros `.apk`/`.aab`.
+- Capturas de ecrã do README substituídas por imagens ilustrativas com dados fictícios; acrescentadas duas da versão TV.
 
 ### Corrigido
 - Nada a registar nesta versão.
