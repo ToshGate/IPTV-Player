@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- D-pad focus must be visually obvious at TV viewing distance (no hover/pointer state to help)
      — a clearly filled, high-contrast row when focused, flat and quiet otherwise. -->
-<selector xmlns:android="http://schemas.android.com/android">
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
             <solid android:color="@color/accent" />

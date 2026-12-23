@@ -19,7 +19,7 @@
              remove just its LAUNCHER intent-filter here so the TV launcher doesn't list two
              icons; MainActivity's code still compiles in (unused) since everything in src/main
              is shared, but nothing points a user at it on this flavor. -->
-        <activity android:name=".ui.MainActivity" android:exported="false">
+        <activity android:name=".ui.MainActivity" android:exported="false" tools:replace="android:exported">
             <intent-filter tools:node="remove">
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
