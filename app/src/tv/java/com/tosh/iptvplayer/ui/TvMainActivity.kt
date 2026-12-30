@@ -43,12 +43,14 @@ class TvMainActivity : AppCompatActivity() {
     private var httpClient: okhttp3.OkHttpClient? = null
     private var adapter: TvChannelAdapter? = null
 
-    private var allChannels: List<Channel> = emptyList()
-    private var favoriteChannels: List<Channel> = emptyList()
+    /** One entry per channel, holding all its qualities. */
+    private var allChannels: List<TvChannel> = emptyList()
     private var favoriteNames: Set<String> = emptySet()
-    private var baseNameToNumber: Map<String, Int> = emptyMap()
     private var showingFavorites = false
+    /** The exact stream (channel + quality) being played. */
     private var currentChannel: Channel? = null
+    private var qualityDialog: androidx.appcompat.app.AlertDialog? = null
+    private val qualityPrefs by lazy { getSharedPreferences("tv_quality", MODE_PRIVATE) }
     private var isFullscreen = false
     private var awaitingFirstChannels = true
     private val enterFullscreenAction = Runnable { enterFullscreen() }
@@ -91,12 +93,13 @@ class TvMainActivity : AppCompatActivity() {
                 }
             },
             favoriteNamesProvider = { favoriteNames },
-            channelNumberProvider = { baseNameToNumber[ChannelGrouping.baseName(it.name)] ?: 0 },
+            epgIdProvider = { epgIdFor(it) },
             isNowPlaying = { isCurrent(it) }
         )
         binding.recyclerChannels.layoutManager = LinearLayoutManager(this)
         binding.recyclerChannels.adapter = adapter
 
+        binding.btnQuality.setOnClickListener { showQualityDialog() }
         binding.btnShowAll.setOnClickListener { setShowingFavorites(false) }
         binding.btnShowFavorites.setOnClickListener { setShowingFavorites(true) }
         binding.btnSettings.setOnClickListener {
@@ -123,24 +126,17 @@ class TvMainActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             repository.observeChannels().collect { channels ->
-                val numbers = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                    channels.groupBy { ChannelGrouping.baseName(it.name) }
-                        .keys.withIndex().associate { (i, baseName) -> baseName to i + 1 }
+                allChannels = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    TvChannel.group(channels)
                 }
-                allChannels = channels
-                baseNameToNumber = numbers
                 refreshList()
-            }
-        }
-        lifecycleScope.launch {
-            repository.observeFavoriteChannels().collect { channels ->
-                favoriteChannels = channels
-                refreshList()
+                updateQualityButton()
             }
         }
         lifecycleScope.launch {
             repository.observeFavoriteNames().collect { names ->
                 favoriteNames = names
+                if (showingFavorites) refreshList()
                 adapter?.notifyDataSetChanged()
             }
         }
@@ -178,6 +174,7 @@ class TvMainActivity : AppCompatActivity() {
         // phone app there's no PiP concept here to keep it visible. Released (not paused), so the
         // connection doesn't count against the provider's limit; onStart() brings it back.
         cancelFullscreenTransition()
+        qualityDialog?.dismiss()
         stopPlayback()
     }
 
@@ -187,10 +184,83 @@ class TvMainActivity : AppCompatActivity() {
         stopPlayback()
     }
 
-    /** Same channel, also after a sync has replaced the rows (and so their ids). */
-    private fun isCurrent(channel: Channel): Boolean {
-        val current = currentChannel ?: return false
-        return channel.streamUrl == current.streamUrl && channel.name == current.name
+    private fun visibleChannels(): List<TvChannel> =
+        if (showingFavorites) allChannels.filter { it.baseName in favoriteNames } else allChannels
+
+    /** Same channel in any quality, also after a sync has replaced the rows. */
+    private fun isCurrent(channel: TvChannel): Boolean =
+        currentChannel?.let { ChannelGrouping.baseName(it.name) == channel.baseName } ?: false
+
+    private fun currentRow(): TvChannel? = allChannels.firstOrNull { isCurrent(it) }
+
+    // -------------------------------------------------------------------------------- Quality
+
+    /** The quality last chosen for this channel or, the first time, the same one the phone app
+     * would pick (one with EPG if there is any). */
+    private fun preferredVariant(row: TvChannel): Channel {
+        val saved = qualityPrefs.getString(row.baseName, null)
+        val index = row.qualityLabels.indexOf(saved)
+        if (index >= 0) return row.variants[index]
+        return row.variants.find { repository.hasEpg(it.tvgId) }
+            ?: row.variants.find { !it.tvgId.isNullOrBlank() }
+            ?: row.variants.first()
+    }
+
+    /** Providers often tag only one of the qualities with an EPG id; it's valid for all of them. */
+    private fun epgIdFor(row: TvChannel): String? {
+        val own = preferredVariant(row).tvgId
+        return if (repository.hasEpg(own)) own else row.variants.firstOrNull { repository.hasEpg(it.tvgId) }?.tvgId ?: own
+    }
+
+    private fun updateQualityButton() {
+        val channel = currentChannel ?: return
+        val row = currentRow()
+        val hasChoice = row != null && row.variants.size > 1
+        binding.btnQuality.visibility = if (hasChoice) View.VISIBLE else View.GONE
+        if (hasChoice) {
+            binding.btnQuality.text = getString(com.tosh.iptvplayer.R.string.tv_quality_button, row!!.labelOf(channel) ?: "?")
+        }
+    }
+
+    private fun showQualityDialog() {
+        val row = currentRow() ?: return
+        val playing = currentChannel ?: return
+        if (row.variants.size < 2 || qualityDialog != null) return
+        // The list and this menu must not disappear under the person's fingers.
+        cancelFullscreenTransition()
+        val checked = row.variants.indexOfFirst { it.streamUrl == playing.streamUrl && it.name == playing.name }
+        val dp = resources.displayMetrics.density
+        // Own rows instead of the dialog's built-in list: its focus highlight is too faint to
+        // follow from a sofa, while these look and behave like every other row in the app.
+        val rows = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (16 * dp).toInt())
+        }
+        row.qualityLabels.forEachIndexed { index, label ->
+            rows.addView(android.widget.TextView(this).apply {
+                text = if (index == checked) "$label  ✓" else label
+                textSize = 18f
+                setTextColor(getColorStateList(com.tosh.iptvplayer.R.color.tv_text))
+                setBackgroundResource(com.tosh.iptvplayer.R.drawable.bg_tv_row_focus)
+                setPadding((20 * dp).toInt(), (12 * dp).toInt(), (20 * dp).toInt(), (12 * dp).toInt())
+                isFocusable = true
+                setOnClickListener {
+                    qualityDialog?.dismiss()
+                    qualityPrefs.edit().putString(row.baseName, label).apply()
+                    if (index != checked) playChannel(row, row.variants[index])
+                }
+            })
+        }
+        qualityDialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this, com.tosh.iptvplayer.R.style.CustomDarkDialog)
+            .setTitle(getString(com.tosh.iptvplayer.R.string.tv_quality_title, row.baseName))
+            .setView(android.widget.ScrollView(this).apply {
+                isFocusable = false
+                addView(rows)
+            })
+            .setOnDismissListener { qualityDialog = null }
+            .show()
+        // Once laid out: a view without a size yet refuses focus.
+        rows.post { rows.getChildAt(checked.coerceAtLeast(0)).requestFocus() }
     }
 
     /** Puts the D-pad focus on the channel being watched, or on the list's own choice. */
@@ -208,7 +278,7 @@ class TvMainActivity : AppCompatActivity() {
     }
 
     /** OK on the channel already playing goes (back) to fullscreen instead of restarting it. */
-    private fun onChannelClicked(channel: Channel) {
+    private fun onChannelClicked(channel: TvChannel) {
         val state = player?.playbackState
         // Also while it's refilling the buffer; not after a failure, where OK means "try again".
         val alive = hasPlayedOnce && (state == Player.STATE_READY || state == Player.STATE_BUFFERING)
@@ -230,7 +300,7 @@ class TvMainActivity : AppCompatActivity() {
     }
 
     private fun refreshList() {
-        val list = if (showingFavorites) favoriteChannels else allChannels
+        val list = visibleChannels()
         val wasHidden = binding.recyclerChannels.visibility != View.VISIBLE
         val hadFocus = binding.recyclerChannels.hasFocus()
         adapter?.submitList(list)
@@ -319,7 +389,7 @@ class TvMainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------------------- Playback
 
-    private fun playChannel(channel: Channel) {
+    private fun playChannel(row: TvChannel, channel: Channel = preferredVariant(row)) {
         // Clears any transition still pending from whatever was playing before — otherwise a
         // fast channel switch could let the OLD channel's delayed callback fire after this one
         // has already taken over, going fullscreen before the new stream is even ready.
@@ -570,8 +640,11 @@ class TvMainActivity : AppCompatActivity() {
 
     private fun updateEpgDisplay() {
         val channel = currentChannel ?: return
-        binding.epgChannelName.text = channel.name
-        val now = repository.currentProgramme(channel.tvgId)
+        val row = currentRow()
+        val epgId = row?.let { epgIdFor(it) } ?: channel.tvgId
+        binding.epgChannelName.text = row?.baseName ?: channel.name
+        updateQualityButton()
+        val now = repository.currentProgramme(epgId)
         if (now == null) {
             binding.epgNow.text = "EPG indisponível"
             binding.epgProgress.progress = 0
@@ -583,7 +656,7 @@ class TvMainActivity : AppCompatActivity() {
         val elapsed = (System.currentTimeMillis() - now.startMillis).coerceIn(0, total)
         binding.epgProgress.progress = ((elapsed * 1000) / total).toInt()
 
-        val next = repository.programmesFor(channel.tvgId).firstOrNull { it.startMillis >= now.stopMillis }
+        val next = repository.programmesFor(epgId).firstOrNull { it.startMillis >= now.stopMillis }
         binding.epgNext.text = if (next != null) "A seguir: ${next.title} · ${timeFormat.format(next.startMillis)}" else ""
     }
 
@@ -603,7 +676,25 @@ class TvMainActivity : AppCompatActivity() {
             return true
         }
 
-        val list = if (showingFavorites) favoriteChannels else allChannels
+        if (keyCode == KeyEvent.KEYCODE_MENU) {
+            if (isFullscreen) exitFullscreenToSplit()
+            showQualityDialog()
+            return true
+        }
+        // Explicit, because the button isn't level with most rows and the system's own search
+        // would rather jump to the header.
+        if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && binding.recyclerChannels.hasFocus() &&
+            binding.btnQuality.visibility == View.VISIBLE
+        ) {
+            binding.btnQuality.requestFocus()
+            return true
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && binding.btnQuality.hasFocus()) {
+            focusChannelList()
+            return true
+        }
+
+        val list = visibleChannels()
         val index = list.indexOfFirst { isCurrent(it) }
         when (keyCode) {
             KeyEvent.KEYCODE_CHANNEL_UP -> {

@@ -1,4 +1,4 @@
-## IPTV Player v1.8.0
+## IPTV Player v1.8.1
 
 Versão de correções para telemóvel e tablet.
 
@@ -14,12 +14,13 @@ Versão de correções para telemóvel e tablet.
 
 ### 🔧 Melhorias
 
+- Mais etiquetas de qualidade reconhecidas ao agrupar canais (HEVC, H.265, HDR, 50fps…).
 - Listas com milhares de canais já não bloqueiam a app ao abrir.
 
 ### 📲 Instalação
 
-Descarrega `IPTV-Player-1.8.0.apk` e abre-o. A versão para Android TV está numa
-[release à parte](https://github.com/ToshGate/iptv-player/releases/tag/v1.8.0-tv).
+Descarrega `IPTV-Player-1.8.1.apk` e abre-o. A versão para Android TV está numa
+[release à parte](https://github.com/ToshGate/iptv-player/releases/tag/v1.8.1-tv).
 
 > ⚠️ Como não é distribuída pela Google Play, o Android pode mostrar um aviso ao instalar. A app está
 > assinada com a mesma chave das versões anteriores, por isso instala-se por cima sem perder dados.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The strip over the video is dark in both themes, so the resting colour is fixed. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#2B1E00" android:state_focused="true" />
+    <item android:color="#FFB020" />
+</selector>

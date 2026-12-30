@@ -6,10 +6,8 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
-import com.tosh.iptvplayer.data.ChannelGrouping
 import com.tosh.iptvplayer.data.SourceRepository
 import com.tosh.iptvplayer.databinding.ItemTvChannelBinding
-import com.tosh.iptvplayer.model.Channel
 
 /**
  * Shared by both TV screen states (full-width browse list and the narrow list in split view) —
@@ -22,12 +20,12 @@ import com.tosh.iptvplayer.model.Channel
  */
 class TvChannelAdapter(
     private val repository: SourceRepository,
-    private val onClick: (Channel) -> Unit,
+    private val onClick: (TvChannel) -> Unit,
     private val onToggleFavorite: (String) -> Unit,
     private val favoriteNamesProvider: () -> Set<String>,
-    private val channelNumberProvider: (Channel) -> Int,
-    private val isNowPlaying: (Channel) -> Boolean
-) : ListAdapter<Channel, TvChannelAdapter.VH>(DIFF) {
+    private val epgIdProvider: (TvChannel) -> String?,
+    private val isNowPlaying: (TvChannel) -> Boolean
+) : ListAdapter<TvChannel, TvChannelAdapter.VH>(DIFF) {
 
     /** Split view: the list is a third of the screen, so give the width to the channel names.
      * Takes effect on the next bind (every caller rebinds right after changing the layout). */
@@ -59,14 +57,14 @@ class TvChannelAdapter(
         val b = holder.binding
         applyDensity(b)
 
-        b.channelNumber.text = channelNumberProvider(channel).toString()
-        b.channelName.text = channel.name
-        b.channelLogo.load(channel.logoUrl) { crossfade(true) }
+        b.channelNumber.text = channel.number.toString()
+        b.channelName.text = channel.baseName
+        b.channelLogo.load(channel.variants.firstNotNullOfOrNull { it.logoUrl?.ifBlank { null } }) { crossfade(true) }
 
-        val now = repository.currentProgramme(channel.tvgId)
+        val now = repository.currentProgramme(epgIdProvider(channel))
         b.channelEpg.text = now?.title ?: "EPG indisponível"
 
-        val baseName = ChannelGrouping.baseName(channel.name)
+        val baseName = channel.baseName
         b.channelFavoriteMark.visibility =
             if (favoriteNamesProvider().contains(baseName)) android.view.View.VISIBLE else android.view.View.GONE
 
@@ -77,9 +75,9 @@ class TvChannelAdapter(
     }
 
     companion object {
-        private val DIFF = object : DiffUtil.ItemCallback<Channel>() {
-            override fun areItemsTheSame(oldItem: Channel, newItem: Channel) = oldItem.id == newItem.id
-            override fun areContentsTheSame(oldItem: Channel, newItem: Channel) = oldItem == newItem
+        private val DIFF = object : DiffUtil.ItemCallback<TvChannel>() {
+            override fun areItemsTheSame(oldItem: TvChannel, newItem: TvChannel) = oldItem.baseName == newItem.baseName
+            override fun areContentsTheSame(oldItem: TvChannel, newItem: TvChannel) = oldItem == newItem
         }
     }
 }

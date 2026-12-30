@@ -146,6 +146,24 @@
                     android:textColor="#C7CCD6"
                     android:textSize="14sp"
                     tools:text="A seguir: Jornal da Noite · 21:00" />
+
+                <!-- Reached with the right key from the list; only for channels with a choice. -->
+                <TextView
+                    android:id="@+id/btnQuality"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_tv_row_focus"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="8dp"
+                    android:textColor="@color/tv_overlay_button"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    tools:text="Qualidade: FHD  ›"
+                    tools:visibility="visible" />
             </LinearLayout>
 
             <!-- Outside the EPG strip, so it also shows while fullscreen hides that strip. -->

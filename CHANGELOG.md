@@ -3,7 +3,17 @@
 Todas as alterações relevantes deste projeto. Formato inspirado em
 [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/).
 
-## [1.8.0] - 2026-12-30
+## [1.8.1] - 2026-12-30
+
+### Adicionado
+- **TV:** escolha da qualidade de cada canal, também nos favoritos. A escolha fica guardada.
+
+### Alterado
+- **TV:** cada canal aparece uma só vez na lista, em vez de uma linha por qualidade.
+- Mais etiquetas de qualidade reconhecidas ao agrupar canais (HEVC, H.265, HDR, 8K, 50fps…) e nomes
+  com várias etiquetas.
+
+## 1.8.0 - 2026-12-30 (não publicada; incluída na 1.8.1)
 
 ### Adicionado
 - **TV:** configuração pelo telemóvel. A TV mostra um código QR e a lista, o EPG e a VPN
@@ -67,6 +77,6 @@ Todas as alterações relevantes deste projeto. Formato inspirado em
 ### Corrigido
 - *Crash* ao tocar num canal com o Picture-in-Picture a ser fechado pelo sistema.
 
-[1.8.0]: https://github.com/ToshGate/iptv-player/compare/v1.7.0...v1.8.0
+[1.8.1]: https://github.com/ToshGate/iptv-player/compare/v1.7.0...v1.8.1
 [1.7.0]: https://github.com/ToshGate/iptv-player/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/ToshGate/iptv-player/compare/v1.5.2...v1.6.0

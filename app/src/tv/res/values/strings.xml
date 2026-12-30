@@ -19,4 +19,6 @@
     <string name="tv_remote_setup_vpn_hint">A VPN está ligada. Se a página não abrir, desliga-a primeiro.</string>
     <string name="tv_remote_setup_waiting">À espera do telemóvel. Mantém este ecrã aberto.</string>
     <string name="tv_remote_setup_done">Concluir</string>
+    <string name="tv_quality_button">Qualidade: %1$s ›</string>
+    <string name="tv_quality_title">Qualidade de %1$s</string>
 </resources>

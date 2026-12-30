@@ -10,10 +10,12 @@ object ChannelGrouping {
 
     private val suffixes = listOf(
         "Full HD", "FullHD", "FHD", "HD", "SD", "Low", "UHD", "4K",
-        "1080p", "720p", "576p", "480p", "240p",
+        "2160p", "1440p", "1080p", "1080i", "720p", "576p", "480p", "360p", "240p",
+        "FHD+", "HD+", "QHD", "8K", "HDR", "HEVC", "H265", "H.265", "x265", "H264", "H.264",
+        "50fps", "60fps", "50 fps", "60 fps", "LQ",
         // Stylized unicode variants some playlists use instead of plain ASCII
         // (small-caps "LOW" and superscript-style "hevc").
-        "ᴸᴼᵂ", "ʰᵉᵛᶜ", "ᴴᴱᵛᶜ", "ᴴᴰ", "ᶠᴴᴰ"
+        "ᴸᴼᵂ", "ʰᵉᵛᶜ", "ᴴᴱᵛᶜ", "ᴴᴰ", "ᶠᴴᴰ", "ᵁᴴᴰ", "ˢᴰ", "⁴ᴷ"
     )
 
     // Compiled once: baseName() runs for every channel each time a list is grouped, and building
@@ -25,8 +27,14 @@ object ChannelGrouping {
     private val cache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     fun baseName(name: String): String = cache.getOrPut(name) {
-        var base = name
-        suffixRegexes.forEach { regex -> base = base.replace(regex, "").trim() }
+        var base = name.trim()
+        // Repeated until nothing changes: names carry several tags in any order ("X FHD HEVC").
+        do {
+            val before = base
+            suffixRegexes.forEach { regex -> base = base.replace(regex, "").trim() }
+            // "RTP 1 | HD" leaves a dangling separator behind.
+            if (base != before) base = base.trimEnd(' ', '|', '-', '–', ':', '·').ifEmpty { before }
+        } while (base != before)
         base
     }
 }

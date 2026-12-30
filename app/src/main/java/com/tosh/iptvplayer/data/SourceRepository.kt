@@ -19,6 +19,7 @@ import com.tosh.iptvplayer.model.PlaylistSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -75,11 +76,14 @@ class SourceRepository(private val context: Context) {
         db.sourceDao().observeAll().map { list -> list.map { it.toModel() } }
 
     fun observeFavoriteNames(): Flow<Set<String>> =
-        db.favoriteDao().observeAllNames().map { it.toSet() }
+        // Re-derived on reading: favorites saved by earlier versions may still carry a tag that
+        // wasn't recognized as a quality back then (e.g. "X HEVC").
+        db.favoriteDao().observeAllNames().map { names -> names.map { ChannelGrouping.baseName(it) }.toSet() }
 
     suspend fun toggleFavorite(baseName: String) = withContext(Dispatchers.IO) {
-        if (db.favoriteDao().isFavorite(baseName)) {
-            db.favoriteDao().remove(baseName)
+        val saved = db.favoriteDao().observeAllNames().first().filter { ChannelGrouping.baseName(it) == baseName }
+        if (saved.isNotEmpty()) {
+            saved.forEach { db.favoriteDao().remove(it) }
         } else {
             db.favoriteDao().add(FavoriteEntity(baseName))
         }

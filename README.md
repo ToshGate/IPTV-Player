@@ -3,7 +3,7 @@
 <p align="center">
   <img alt="Android 7.0+" src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Android TV" src="https://img.shields.io/badge/Android%20TV-suportado-3DDC84?logo=androidtv&logoColor=white">
-  <img alt="Versão" src="https://img.shields.io/badge/versão-1.8.0-blue">
+  <img alt="Versão" src="https://img.shields.io/badge/versão-1.8.1-blue">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white">
   <img alt="Licença MIT" src="https://img.shields.io/badge/licença-MIT-green">
   <img alt="Desenvolvido com IA" src="https://img.shields.io/badge/desenvolvido%20com-IA-orange">
@@ -56,6 +56,9 @@ ocupa a maior parte do ecrã (com o guia EPG por cima) e a lista fica à esquerd
 segundos de reprodução estável, entra em **ecrã inteiro** só com o vídeo; qualquer tecla do
 comando volta à lista e OK no canal em reprodução regressa ao ecrã inteiro. O buffer é fixo (5 s),
 há teclas de canal seguinte/anterior, favoritos (pressão longa em OK) e reconexão automática. Instala-se lado a lado com a versão de telemóvel.
+
+Cada canal aparece uma só vez, com todas as qualidades da lista (HD, FHD, 4K…). Com o canal a dar,
+a tecla **direita** leva ao botão **Qualidade** (ou carrega em **Menu**); a escolha fica guardada.
 
 ### Configurar a TV pelo telemóvel
 
