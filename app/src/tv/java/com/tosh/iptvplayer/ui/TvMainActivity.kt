@@ -51,6 +51,8 @@ class TvMainActivity : AppCompatActivity() {
     private var currentChannel: Channel? = null
     private var qualityDialog: androidx.appcompat.app.AlertDialog? = null
     private val qualityPrefs by lazy { getSharedPreferences("tv_quality", MODE_PRIVATE) }
+    /** Where the list goes back to after leaving a channel. */
+    private var lastWatched: String? = null
     private var isFullscreen = false
     private var awaitingFirstChannels = true
     private val enterFullscreenAction = Runnable { enterFullscreen() }
@@ -98,6 +100,8 @@ class TvMainActivity : AppCompatActivity() {
         )
         binding.recyclerChannels.layoutManager = LinearLayoutManager(this)
         binding.recyclerChannels.adapter = adapter
+        // Change animations swap the row views too, which also loses the focus.
+        binding.recyclerChannels.itemAnimator = null
 
         binding.btnQuality.setOnClickListener { showQualityDialog() }
         binding.btnShowAll.setOnClickListener { setShowingFavorites(false) }
@@ -137,7 +141,7 @@ class TvMainActivity : AppCompatActivity() {
             repository.observeFavoriteNames().collect { names ->
                 favoriteNames = names
                 if (showingFavorites) refreshList()
-                adapter?.notifyDataSetChanged()
+                adapter?.refreshRows()
             }
         }
 
@@ -146,7 +150,7 @@ class TvMainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             runCatching {
                 repository.refreshAllEpg()
-                adapter?.notifyDataSetChanged()
+                adapter?.refreshRows()
             }
         }
     }
@@ -164,7 +168,7 @@ class TvMainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         // Rows read the EPG while being drawn, so catch up with a sync done in Definições.
-        adapter?.notifyDataSetChanged()
+        adapter?.refreshRows()
         if (!isFullscreen) focusChannelList()
     }
 
@@ -266,7 +270,8 @@ class TvMainActivity : AppCompatActivity() {
     /** Puts the D-pad focus on the channel being watched, or on the list's own choice. */
     private fun focusChannelList() {
         val list = binding.recyclerChannels
-        val index = adapter?.currentList?.indexOfFirst { isCurrent(it) } ?: -1
+        val target = currentChannel?.let { ChannelGrouping.baseName(it.name) } ?: lastWatched
+        val index = adapter?.currentList?.indexOfFirst { it.baseName == target } ?: -1
         if (index >= 0) list.scrollToPosition(index)
         list.postDelayed({
             if (isFullscreen) return@postDelayed
@@ -275,6 +280,19 @@ class TvMainActivity : AppCompatActivity() {
             val row = if (index >= 0) list.findViewHolderForAdapterPosition(index)?.itemView else null
             if (row == null || !row.requestFocus()) list.requestFocus()
         }, FOCUS_AFTER_LAYOUT_MS)
+    }
+
+    private fun restoreFocusNear(position: Int) {
+        val list = binding.recyclerChannels
+        if (isFullscreen || (list.hasFocus() && list.findFocus() !== list)) return
+        val count = adapter?.itemCount ?: 0
+        if (count == 0) {
+            (if (showingFavorites) binding.btnShowFavorites else binding.emptyState).requestFocus()
+            return
+        }
+        val target = position.coerceAtMost(count - 1)
+        list.scrollToPosition(target)
+        list.post { list.findViewHolderForAdapterPosition(target)?.itemView?.requestFocus() }
     }
 
     /** OK on the channel already playing goes (back) to fullscreen instead of restarting it. */
@@ -303,7 +321,13 @@ class TvMainActivity : AppCompatActivity() {
         val list = visibleChannels()
         val wasHidden = binding.recyclerChannels.visibility != View.VISIBLE
         val hadFocus = binding.recyclerChannels.hasFocus()
-        adapter?.submitList(list)
+        val focusedPosition = binding.root.findFocus()
+            ?.let { binding.recyclerChannels.findContainingViewHolder(it) }?.bindingAdapterPosition ?: -1
+        adapter?.submitList(list) {
+            // The focused row itself is gone (removed from Favoritos): move on to its neighbour, or
+            // to the tab once none are left, instead of wherever the system would jump to.
+            if (hadFocus && focusedPosition >= 0) binding.recyclerChannels.post { restoreFocusNear(focusedPosition) }
+        }
         val empty = list.isEmpty()
         binding.emptyState.visibility = if (empty) View.VISIBLE else View.GONE
         binding.emptyState.isFocusable = !showingFavorites
@@ -325,6 +349,7 @@ class TvMainActivity : AppCompatActivity() {
     // ---------------------------------------------------------------------------------- Layout
 
     private fun showBrowseOnly() {
+        lastWatched = currentChannel?.let { ChannelGrouping.baseName(it.name) }
         currentChannel = null
         isFullscreen = false
         cancelFullscreenTransition()
@@ -332,7 +357,7 @@ class TvMainActivity : AppCompatActivity() {
         binding.playerSection.visibility = View.GONE
         adapter?.compact = false
         setWeight(binding.recyclerChannels, 1f)
-        adapter?.notifyDataSetChanged()
+        adapter?.refreshRows()
         refreshList()
         focusChannelList()
     }
@@ -376,7 +401,7 @@ class TvMainActivity : AppCompatActivity() {
     private fun exitFullscreenToSplit() {
         cancelFullscreenTransition()
         showSplitView()
-        adapter?.notifyDataSetChanged()
+        adapter?.refreshRows()
         focusChannelList()
     }
 
@@ -399,7 +424,7 @@ class TvMainActivity : AppCompatActivity() {
         // channels from inside fullscreen — the person should see what they switched to before
         // it goes full screen again a few seconds later.
         showSplitView()
-        adapter?.notifyDataSetChanged()
+        adapter?.refreshRows()
         updateEpgDisplay()
         focusChannelList()
         startPlayback(channel.streamUrl)

@@ -13,6 +13,10 @@ Todas as alterações relevantes deste projeto. Formato inspirado em
 - Mais etiquetas de qualidade reconhecidas ao agrupar canais (HEVC, H.265, HDR, 8K, 50fps…) e nomes
   com várias etiquetas.
 
+### Corrigido
+- **TV:** ao adicionar ou remover um favorito, a seleção saltava para o separador "Todos os canais".
+- **TV:** ao sair de um canal, a lista volta a esse canal em vez de ao início.
+
 ## 1.8.0 - 2026-12-30 (não publicada; incluída na 1.8.1)
 
 ### Adicionado

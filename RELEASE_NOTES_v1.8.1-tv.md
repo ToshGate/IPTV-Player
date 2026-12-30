@@ -13,6 +13,7 @@
 
 - A lista de canais não aparecia na 1.7.0.
 - O vídeo retoma ao voltar de outro ecrã, e a proteção de ecrã não se liga durante a reprodução.
+- A seleção fica no canal ao adicionar ou remover um favorito.
 - Nomes dos canais legíveis na vista dividida.
 
 ### 📲 Instalação

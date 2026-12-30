@@ -27,6 +27,10 @@ class TvChannelAdapter(
     private val isNowPlaying: (TvChannel) -> Boolean
 ) : ListAdapter<TvChannel, TvChannelAdapter.VH>(DIFF) {
 
+    /** Redraws every row in place (favorite marks, EPG, sizes). Unlike notifyDataSetChanged(), which
+     * throws the row views away and with them the remote's focus, sending it up to the header. */
+    fun refreshRows() = notifyItemRangeChanged(0, itemCount, REFRESH)
+
     /** Split view: the list is a third of the screen, so give the width to the channel names.
      * Takes effect on the next bind (every caller rebinds right after changing the layout). */
     var compact = false
@@ -75,6 +79,7 @@ class TvChannelAdapter(
     }
 
     companion object {
+        private val REFRESH = Any()
         private val DIFF = object : DiffUtil.ItemCallback<TvChannel>() {
             override fun areItemsTheSame(oldItem: TvChannel, newItem: TvChannel) = oldItem.baseName == newItem.baseName
             override fun areContentsTheSame(oldItem: TvChannel, newItem: TvChannel) = oldItem == newItem
