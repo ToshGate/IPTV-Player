@@ -3,6 +3,33 @@
 Todas as alterações relevantes deste projeto. Formato inspirado em
 [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/).
 
+## [1.8.0] - 2026-12-30
+
+### Adicionado
+- **TV:** configuração pelo telemóvel. A TV mostra um código QR e a lista, o EPG e a VPN
+  adicionam-se numa página no browser do telemóvel, na mesma rede.
+- **TV:** ecrã para ver e remover fontes.
+- `gradlew` incluído no repositório.
+
+### Alterado
+- **TV:** OK no canal em reprodução passa a ecrã inteiro; canal + avança e canal − recua.
+- **TV:** nomes dos canais legíveis na vista dividida e texto escuro na linha selecionada.
+- Listas muito grandes já não bloqueiam a interface ao abrir.
+
+### Corrigido
+- **TV:** a lista de canais não aparecia.
+- **TV:** a imagem ficava parada ao voltar de outro ecrã, e a proteção de ecrã podia ligar-se durante
+  a reprodução.
+- **TV:** o aviso de reconexão não se via em ecrã inteiro.
+- A app fechava-se em dispositivos sem seletor de ficheiros ou sem Picture-in-Picture.
+- Uma página de erro do servidor durante a sincronização apagava os canais dessa fonte.
+- Uma sincronização falhada contava como feita, e o EPG só voltava a ser pedido no intervalo seguinte.
+- Uma fonte que falhava ao descarregar ficava gravada, vazia.
+- Contas Xtream com caracteres especiais na palavra-passe não funcionavam.
+- O botão "Direto" podia voltar à posição antiga em vez de ir para o direto.
+- "Verificar atualizações" dizia que a app estava atualizada quando não havia ligação.
+- A verificação de atualizações ignora o APK da versão TV.
+
 ## [1.7.0]
 
 ### Adicionado
@@ -40,5 +67,6 @@ Todas as alterações relevantes deste projeto. Formato inspirado em
 ### Corrigido
 - *Crash* ao tocar num canal com o Picture-in-Picture a ser fechado pelo sistema.
 
+[1.8.0]: https://github.com/ToshGate/iptv-player/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/ToshGate/iptv-player/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/ToshGate/iptv-player/compare/v1.5.2...v1.6.0

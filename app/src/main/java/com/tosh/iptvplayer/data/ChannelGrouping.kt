@@ -16,12 +16,17 @@ object ChannelGrouping {
         "ᴸᴼᵂ", "ʰᵉᵛᶜ", "ᴴᴱᵛᶜ", "ᴴᴰ", "ᶠᴴᴰ"
     )
 
-    fun baseName(name: String): String {
+    // Compiled once: baseName() runs for every channel each time a list is grouped, and building
+    // ~20 regexes per call froze the main thread for seconds with playlists of 10k+ channels.
+    private val suffixRegexes = suffixes.map { suffix ->
+        Regex("\\s+[(\\[]?${Regex.escape(suffix)}[)\\]]?\\s*$", RegexOption.IGNORE_CASE)
+    }
+
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    fun baseName(name: String): String = cache.getOrPut(name) {
         var base = name
-        suffixes.forEach { suffix ->
-            val regex = Regex("\\s+[(\\[]?${Regex.escape(suffix)}[)\\]]?\\s*$", RegexOption.IGNORE_CASE)
-            base = base.replace(regex, "").trim()
-        }
-        return base
+        suffixRegexes.forEach { regex -> base = base.replace(regex, "").trim() }
+        base
     }
 }

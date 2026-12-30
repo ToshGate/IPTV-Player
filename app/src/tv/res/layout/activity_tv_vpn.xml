@@ -46,10 +46,11 @@
         android:gravity="center">
         <TextView
             android:id="@+id/toggleConnectionLabel"
+            android:duplicateParentState="true"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:textColor="@color/on_surface"
+            android:textColor="@color/tv_text"
             android:textSize="18sp"
             android:textStyle="bold"
             tools:text="Ligar" />

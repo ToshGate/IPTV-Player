@@ -25,8 +25,13 @@ class VpnActivity : AppCompatActivity() {
     private lateinit var binding: ActivityVpnBinding
     private val vpnRepository by lazy { (application as IptvApplication).vpnRepository }
 
-    private val pickConfigFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri ?: return@registerForActivityResult
+    private val pickConfigFile =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { importConfig(it) }
+    private val pickConfigFallback =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { importConfig(it) }
+
+    private fun importConfig(uri: android.net.Uri?) {
+        uri ?: return
         runCatching {
             val rawText = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                 ?: throw IllegalStateException("Não foi possível ler o ficheiro")
@@ -69,7 +74,7 @@ class VpnActivity : AppCompatActivity() {
         binding.toolbar.setNavigationOnClickListener { finish() }
 
         binding.btnImportConfig.setOnClickListener {
-            pickConfigFile.launch(arrayOf("*/*"))
+            pickFile(pickConfigFile, pickConfigFallback)
         }
 
         binding.btnToggleConnection.setOnClickListener {

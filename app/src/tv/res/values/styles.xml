@@ -16,7 +16,8 @@
     <style name="TvSettingsRowTitle">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/on_surface</item>
+        <item name="android:textColor">@color/tv_text</item>
+        <item name="android:duplicateParentState">true</item>
         <item name="android:textSize">18sp</item>
         <item name="android:textStyle">bold</item>
     </style>
@@ -25,7 +26,8 @@
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">4dp</item>
-        <item name="android:textColor">@color/on_surface_muted</item>
+        <item name="android:textColor">@color/tv_text_muted</item>
+        <item name="android:duplicateParentState">true</item>
         <item name="android:textSize">14sp</item>
     </style>
 

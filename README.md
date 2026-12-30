@@ -3,7 +3,7 @@
 <p align="center">
   <img alt="Android 7.0+" src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Android TV" src="https://img.shields.io/badge/Android%20TV-suportado-3DDC84?logo=androidtv&logoColor=white">
-  <img alt="Versão" src="https://img.shields.io/badge/versão-1.7.0-blue">
+  <img alt="Versão" src="https://img.shields.io/badge/versão-1.8.0-blue">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white">
   <img alt="Licença MIT" src="https://img.shields.io/badge/licença-MIT-green">
   <img alt="Desenvolvido com IA" src="https://img.shields.io/badge/desenvolvido%20com-IA-orange">
@@ -36,8 +36,9 @@ Imagens ilustrativas, com canais e programas fictícios (nenhum dado real).
 
 <table>
   <tr>
-    <td align="center"><img src="screenshots/tv_lista_canais.jpg" width="440" height="248" alt="Android TV: lista de canais"><br><sub>Lista de canais</sub></td>
-    <td align="center"><img src="screenshots/tv_stream_epg.jpg" width="440" height="248" alt="Android TV: stream com guia EPG"><br><sub>Stream + EPG</sub></td>
+    <td align="center"><img src="screenshots/tv_lista_canais.jpg" width="290" height="163" alt="Android TV: lista de canais"><br><sub>Lista de canais</sub></td>
+    <td align="center"><img src="screenshots/tv_stream_epg.jpg" width="290" height="163" alt="Android TV: stream com guia EPG"><br><sub>Stream + EPG</sub></td>
+    <td align="center"><img src="screenshots/tv_configurar_telemovel.jpg" width="290" height="163" alt="Android TV: configurar pelo telemóvel com código QR"><br><sub>Configurar pelo telemóvel</sub></td>
   </tr>
 </table>
 
@@ -53,8 +54,17 @@ O projeto gera duas apps a partir do mesmo código (*product flavors*):
 A versão TV mostra primeiro a lista de canais em ecrã inteiro; ao escolher um canal, o stream
 ocupa a maior parte do ecrã (com o guia EPG por cima) e a lista fica à esquerda. Passados alguns
 segundos de reprodução estável, entra em **ecrã inteiro** só com o vídeo; qualquer tecla do
-comando volta à lista. O buffer é fixo (5 s), há teclas de canal seguinte/anterior, favoritos
-(pressão longa em OK) e reconexão automática. Instala-se lado a lado com a versão de telemóvel.
+comando volta à lista e OK no canal em reprodução regressa ao ecrã inteiro. O buffer é fixo (5 s),
+há teclas de canal seguinte/anterior, favoritos (pressão longa em OK) e reconexão automática. Instala-se lado a lado com a versão de telemóvel.
+
+### Configurar a TV pelo telemóvel
+
+Em **Definições → Configurar pelo telemóvel**, a TV mostra um código QR. Lê-o com um telemóvel ligado
+à mesma rede e adiciona a lista (endereço, conta Xtream ou ficheiro), o EPG e o perfil de VPN na
+página que se abre no browser, sem instalar nada.
+
+A página só existe enquanto esse ecrã está aberto e exige o código mostrado na TV, que muda de cada
+vez. A ligação é HTTP simples dentro da rede local: usa-a só numa rede de confiança.
 
 
 ## Funcionalidades

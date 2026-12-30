@@ -95,7 +95,8 @@
     <style name="Widget.Iptv.ToggleButton" parent="Widget.Material3.Button.OutlinedButton">
         <item name="cornerRadius">12dp</item>
         <item name="strokeColor">@color/stroke_hairline</item>
-        <item name="android:textColor">@color/on_surface_muted</item>
+        <item name="android:textColor">@color/toggle_text</item>
+        <item name="backgroundTint">@color/toggle_background</item>
         <item name="android:textAllCaps">false</item>
     </style>
 

@@ -111,9 +111,10 @@ class FavoritesActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             repository.observeChannels().collect { channels ->
-                baseNameToNumber = channels
-                    .groupBy { ChannelGrouping.baseName(it.name) }
-                    .keys.withIndex().associate { (i, baseName) -> baseName to i + 1 }
+                baseNameToNumber = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    channels.groupBy { ChannelGrouping.baseName(it.name) }
+                        .keys.withIndex().associate { (i, baseName) -> baseName to i + 1 }
+                }
                 adapter.notifyDataSetChanged()
             }
         }

@@ -59,6 +59,8 @@
         android:id="@+id/playlistTypeToggle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        app:checkedButton="@+id/btnPlaylistUrl"
+        app:selectionRequired="true"
         app:singleSelection="true">
 
         <com.google.android.material.button.MaterialButton
@@ -239,7 +241,9 @@
             android:id="@+id/epgTypeToggle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:singleSelection="true">
+            app:checkedButton="@+id/btnEpgUrl"
+        app:selectionRequired="true"
+        app:singleSelection="true">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEpgUrl"

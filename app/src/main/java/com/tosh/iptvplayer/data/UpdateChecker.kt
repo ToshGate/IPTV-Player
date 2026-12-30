@@ -23,17 +23,19 @@ class UpdateChecker(private val context: Context) {
 
     private val http = OkHttpClient.Builder().build()
 
-    /** Returns update info if a newer release is available, or null if already up to date, the
-     * check failed (e.g. no network), or the latest release has no APK attached. */
+    /** Returns update info if a newer release is available, or null if already up to date or the
+     * latest release has no phone APK attached. Throws if the check itself failed (no network). */
     suspend fun checkForUpdate(): UpdateInfo? = withContext(Dispatchers.IO) {
-        runCatching {
+        run {
             val request = Request.Builder()
                 .url(RELEASES_API_URL)
                 .header("Accept", "application/vnd.github+json")
                 .build()
             val response = http.newCall(request).execute()
-            if (!response.isSuccessful) return@withContext null
-            val body = response.body.string()
+            val body = response.use {
+                if (!it.isSuccessful) throw java.io.IOException("HTTP ${it.code}")
+                it.body.string()
+            }
             val json = JSONObject(body)
 
             val remoteVersion = json.optString("tag_name").removePrefix("v").trim()
@@ -45,7 +47,9 @@ class UpdateChecker(private val context: Context) {
             var apkUrl: String? = null
             for (i in 0 until assets.length()) {
                 val asset = assets.getJSONObject(i)
-                if (asset.optString("name").endsWith(".apk", ignoreCase = true)) {
+                val assetName = asset.optString("name")
+                // The Android TV APK is a different app: never offer it as the phone's update.
+                if (assetName.endsWith(".apk", ignoreCase = true) && !TV_ASSET.containsMatchIn(assetName)) {
                     apkUrl = asset.optString("browser_download_url")
                     break
                 }
@@ -58,7 +62,7 @@ class UpdateChecker(private val context: Context) {
                 releaseNotes = json.optString("body"),
                 htmlUrl = json.optString("html_url")
             )
-        }.getOrNull()
+        }
     }
 
     /** Numeric semantic-version comparison ("1.10.0" > "1.9.0", not a plain string compare),
@@ -121,6 +125,7 @@ class UpdateChecker(private val context: Context) {
     }
 
     companion object {
+        private val TV_ASSET = Regex("(^|[^a-z])tv([^a-z]|$)", RegexOption.IGNORE_CASE)
         private const val REPO_OWNER = "ToshGate"
         private const val REPO_NAME = "IPTV-Player"
         private const val RELEASES_API_URL =

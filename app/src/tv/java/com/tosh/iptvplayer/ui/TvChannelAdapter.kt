@@ -26,8 +26,26 @@ class TvChannelAdapter(
     private val onToggleFavorite: (String) -> Unit,
     private val favoriteNamesProvider: () -> Set<String>,
     private val channelNumberProvider: (Channel) -> Int,
-    private val nowPlayingTvgIdProvider: () -> String?
+    private val isNowPlaying: (Channel) -> Boolean
 ) : ListAdapter<Channel, TvChannelAdapter.VH>(DIFF) {
+
+    /** Split view: the list is a third of the screen, so give the width to the channel names.
+     * Takes effect on the next bind (every caller rebinds right after changing the layout). */
+    var compact = false
+
+    private fun applyDensity(b: ItemTvChannelBinding) {
+        val dp = b.root.resources.displayMetrics.density
+        fun px(value: Int) = (value * dp).toInt()
+        b.root.setPadding(px(if (compact) 10 else 16), b.root.paddingTop, px(if (compact) 10 else 16), b.root.paddingBottom)
+        b.channelNumber.layoutParams = b.channelNumber.layoutParams.apply { width = px(if (compact) 30 else 40) }
+        val logo = px(if (compact) 36 else 56)
+        b.channelLogo.layoutParams = (b.channelLogo.layoutParams as ViewGroup.MarginLayoutParams).apply {
+            width = logo
+            height = logo
+            marginStart = px(if (compact) 0 else 8)
+        }
+        b.channelName.textSize = if (compact) 16f else 18f
+    }
 
     inner class VH(val binding: ItemTvChannelBinding) : RecyclerView.ViewHolder(binding.root)
 
@@ -39,6 +57,7 @@ class TvChannelAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val channel = getItem(position)
         val b = holder.binding
+        applyDensity(b)
 
         b.channelNumber.text = channelNumberProvider(channel).toString()
         b.channelName.text = channel.name
@@ -49,9 +68,9 @@ class TvChannelAdapter(
 
         val baseName = ChannelGrouping.baseName(channel.name)
         b.channelFavoriteMark.visibility =
-            if (favoriteNamesProvider().contains(baseName)) android.view.View.VISIBLE else android.view.View.INVISIBLE
+            if (favoriteNamesProvider().contains(baseName)) android.view.View.VISIBLE else android.view.View.GONE
 
-        b.root.isSelected = channel.tvgId != null && channel.tvgId == nowPlayingTvgIdProvider()
+        b.root.isSelected = isNowPlaying(channel)
 
         b.root.setOnClickListener { onClick(channel) }
         b.root.setOnLongClickListener { onToggleFavorite(baseName); true }

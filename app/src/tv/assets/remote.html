@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPTV Player – Configurar a TV</title>
+<style>
+:root{color-scheme:light dark;--bg:#F6F4EF;--card:#fff;--line:#D9D5CB;--text:#1B1D22;--muted:#5F6470;--ac:#B36E00;--on-ac:#fff;--soft:#FBEBD2;--bad:#B3261E;--good:#1B7A4B}
+@media (prefers-color-scheme:dark){:root{--bg:#0A0C10;--card:#171A21;--line:#2E3340;--text:#F3F5F7;--muted:#9BA3B3;--ac:#FFB020;--on-ac:#2B1E00;--soft:#332A14;--bad:#FF8A80;--good:#5BD69A}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,Roboto,sans-serif;padding:20px 16px 48px}
+main{max-width:480px;margin:auto}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:0 0 12px}
+p{margin:0 0 12px;color:var(--muted)}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:16px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+label small{font-weight:400;color:var(--muted)}
+input{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+input[type=file]{padding:9px}
+button{font:inherit;font-weight:600;min-height:48px;border-radius:10px;border:0;padding:0 18px;cursor:pointer;background:var(--ac);color:var(--on-ac)}
+button.main{width:100%;margin-top:16px}button:disabled{opacity:.55}
+button.rm{background:none;color:var(--bad);border:1px solid var(--line);min-height:44px;flex:none}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.tabs{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tabs button{flex:1;padding:0 6px;border-radius:0;background:none;color:var(--muted)}
+.tabs button[aria-pressed=true]{background:var(--soft);color:var(--ac)}
+li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+ul{list-style:none;margin:0;padding:0}li:first-child{border-top:0}
+li span{flex:1;min-width:0;overflow-wrap:anywhere}li small{display:block;color:var(--muted)}
+#msg{position:sticky;top:8px;z-index:1;padding:12px 14px;border-radius:12px;background:var(--card);border:2px solid var(--line);margin-top:12px}
+#msg.ok{border-color:var(--good)}#msg.bad{border-color:var(--bad)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Configurar a TV</h1>
+<p>Mantém aberto na TV o ecrã «Configurar pelo telemóvel».</p>
+<div id="msg" role="status" hidden></div>
+
+<section id="login" hidden>
+  <form id="codeForm">
+    <label for="code">Código que aparece na TV</label>
+    <input id="code" inputmode="numeric" autocomplete="off" maxlength="7" required>
+    <button class="main">Continuar</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <section>
+    <h2>Adicionar lista de canais</h2>
+    <form id="srcForm">
+      <div class="tabs" role="group" aria-label="Tipo de lista">
+        <button type="button" data-t="url" aria-pressed="true">Endereço</button>
+        <button type="button" data-t="xtream" aria-pressed="false">Xtream</button>
+        <button type="button" data-t="file" aria-pressed="false">Ficheiro</button>
+      </div>
+      <label for="name">Nome <small>(opcional)</small></label>
+      <input id="name" maxlength="60" placeholder="A minha lista">
+      <div data-for="url">
+        <label for="url">Endereço M3U</label>
+        <input id="url" type="url" autocapitalize="off" autocorrect="off" placeholder="https://exemplo.pt/lista.m3u">
+      </div>
+      <div data-for="xtream" hidden>
+        <label for="host">Servidor</label>
+        <input id="host" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="http://exemplo.pt:8080">
+        <label for="user">Utilizador</label>
+        <input id="user" autocapitalize="off" autocorrect="off" autocomplete="off">
+        <label for="pass">Palavra-passe</label>
+        <input id="pass" type="password" autocomplete="off">
+      </div>
+      <div data-for="file" hidden>
+        <label for="file">Ficheiro .m3u ou .m3u8</label>
+        <input id="file" type="file">
+      </div>
+      <div data-for="url file">
+        <label for="epg">Endereço do EPG <small>(opcional)</small></label>
+        <input id="epg" type="url" autocapitalize="off" autocorrect="off" placeholder="https://exemplo.pt/epg.xml">
+      </div>
+      <button class="main">Adicionar à TV</button>
+    </form>
+  </section>
+  <section>
+    <h2>Fontes na TV</h2>
+    <ul id="sources"></ul>
+  </section>
+  <section>
+    <h2>VPN (WireGuard)</h2>
+    <ul id="vpn"></ul>
+    <form id="vpnForm">
+      <label for="conf">Ficheiro .conf</label>
+      <input id="conf" type="file">
+      <button class="main">Enviar perfil</button>
+    </form>
+  </section>
+  <p style="margin-top:16px">Os dados seguem diretamente para a TV pela tua rede, sem encriptação. Usa isto só numa rede de confiança.</p>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let code=location.hash.slice(1).replace(/\D/g,''),type='url';
+history.replaceState(null,'',location.pathname);
+function say(text,ok){const m=$('msg');m.textContent=text;m.className=ok===undefined?'':ok?'ok':'bad';m.hidden=!text}
+async function call(path,data){
+  let r;
+  try{r=await fetch('/api/'+path,{method:'POST',headers:{'X-Code':code},body:JSON.stringify(data||{})})}
+  catch(e){throw Error('Sem resposta da TV. Confirma que o ecrã continua aberto e que estás na mesma rede.')}
+  const j=await r.json();
+  if(r.status===403){code='';$('app').hidden=true;$('login').hidden=false;$('code').value=''}
+  if(!j.ok)throw Error(j.message);
+  return j}
+function row(list,item,note,path){
+  const li=document.createElement('li'),s=document.createElement('span'),n=document.createElement('small'),b=document.createElement('button');
+  s.textContent=item.name;n.textContent=note;s.append(n);b.className='rm';b.type='button';b.textContent='Remover';b.setAttribute('aria-label','Remover '+item.name);
+  b.onclick=()=>{if(confirm('Remover «'+item.name+'» da TV?'))run(b,async()=>{const j=await call(path,{id:item.id});await load();return j.message})};
+  li.append(s,b);list.append(li)}
+function empty(list,text){const li=document.createElement('li'),s=document.createElement('span');s.textContent=text;s.style.color='var(--muted)';li.append(s);list.append(li)}
+async function load(){
+  const j=await call('state');
+  $('login').hidden=true;$('app').hidden=false;
+  $('sources').replaceChildren();$('vpn').replaceChildren();
+  j.sources.forEach(x=>row($('sources'),x,x.epg?'Com EPG':'Sem EPG','source/remove'));
+  j.vpn.forEach(x=>row($('vpn'),x,x.selected?'Selecionado':'','vpn/remove'));
+  if(!j.sources.length)empty($('sources'),'Ainda não há fontes.');
+  if(!j.vpn.length)empty($('vpn'),'Ainda não há perfis.')}
+async function run(button,work){
+  button.disabled=true;
+  try{say(await work(),true)}catch(e){say(e.message,false)}
+  button.disabled=false}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  type=b.dataset.t;
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  document.querySelectorAll('[data-for]').forEach(x=>x.hidden=!x.dataset.for.split(' ').includes(type))});
+$('codeForm').onsubmit=e=>{e.preventDefault();code=$('code').value.replace(/\D/g,'');run(e.submitter||e.target.querySelector('button'),async()=>{await load();return ''})};
+$('srcForm').onsubmit=e=>{e.preventDefault();run(e.target.querySelector('.main'),async()=>{
+  const d={type,name:$('name').value,epg:type==='xtream'?'':$('epg').value};
+  if(type==='url')d.url=$('url').value;
+  if(type==='xtream'){d.host=$('host').value;d.user=$('user').value;d.password=$('pass').value}
+  if(type==='file'){const f=$('file').files[0];if(!f)throw Error('Escolhe um ficheiro .m3u ou .m3u8.');if(f.size>18e6)throw Error('Ficheiro demasiado grande (máximo 18 MB).');d.content=await f.text();d.name=d.name||f.name.replace(/\.[^.]*$/,'')}
+  say('A TV está a carregar a lista. Pode demorar um pouco…');
+  const j=await call('source',d);await load();e.target.reset();return j.message})};
+$('vpnForm').onsubmit=e=>{e.preventDefault();run(e.target.querySelector('.main'),async()=>{
+  const f=$('conf').files[0];if(!f)throw Error('Escolhe o ficheiro .conf do WireGuard.');
+  const j=await call('vpn',{name:f.name.replace(/\.conf$/i,''),config:await f.text()});await load();e.target.reset();return j.message})};
+if(code)load().catch(e=>say(e.message,false));else $('login').hidden=false;
+</script>
+</body>
+</html>

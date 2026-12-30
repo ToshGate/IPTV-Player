@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -49,6 +50,7 @@ class TvMainActivity : AppCompatActivity() {
     private var showingFavorites = false
     private var currentChannel: Channel? = null
     private var isFullscreen = false
+    private var awaitingFirstChannels = true
     private val enterFullscreenAction = Runnable { enterFullscreen() }
 
     // --- Reconnection, mirroring the phone player's own logic (kept self-contained here rather
@@ -76,21 +78,23 @@ class TvMainActivity : AppCompatActivity() {
 
         adapter = TvChannelAdapter(
             repository = repository,
-            onClick = { playChannel(it) },
+            onClick = { onChannelClicked(it) },
             onToggleFavorite = { baseName ->
+                val wasFavorite = favoriteNames.contains(baseName)
                 lifecycleScope.launch {
                     repository.toggleFavorite(baseName)
                     Toast.makeText(
                         this@TvMainActivity,
-                        if (favoriteNames.contains(baseName)) "Removido dos favoritos" else "Adicionado aos favoritos",
+                        if (wasFavorite) "Removido dos favoritos" else "Adicionado aos favoritos",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
             },
             favoriteNamesProvider = { favoriteNames },
             channelNumberProvider = { baseNameToNumber[ChannelGrouping.baseName(it.name)] ?: 0 },
-            nowPlayingTvgIdProvider = { currentChannel?.tvgId }
+            isNowPlaying = { isCurrent(it) }
         )
+        binding.recyclerChannels.layoutManager = LinearLayoutManager(this)
         binding.recyclerChannels.adapter = adapter
 
         binding.btnShowAll.setOnClickListener { setShowingFavorites(false) }
@@ -99,9 +103,15 @@ class TvMainActivity : AppCompatActivity() {
             startActivity(android.content.Intent(this, TvSettingsActivity::class.java))
         }
 
+        binding.emptyState.setOnClickListener {
+            if (!showingFavorites) startActivity(android.content.Intent(this, TvRemoteSetupActivity::class.java))
+        }
+
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (currentChannel != null) {
+                if (isFullscreen) {
+                    exitFullscreenToSplit()
+                } else if (currentChannel != null) {
                     stopPlayback()
                     showBrowseOnly()
                 } else {
@@ -113,10 +123,12 @@ class TvMainActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             repository.observeChannels().collect { channels ->
+                val numbers = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    channels.groupBy { ChannelGrouping.baseName(it.name) }
+                        .keys.withIndex().associate { (i, baseName) -> baseName to i + 1 }
+                }
                 allChannels = channels
-                baseNameToNumber = channels
-                    .groupBy { ChannelGrouping.baseName(it.name) }
-                    .keys.withIndex().associate { (i, baseName) -> baseName to i + 1 }
+                baseNameToNumber = numbers
                 refreshList()
             }
         }
@@ -143,41 +155,101 @@ class TvMainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Back from Definições/Home/standby with a channel selected: start it again from the live
+        // edge. The box may still be reconnecting to the network, hence resuming = true.
+        currentChannel?.let {
+            binding.root.post(epgTickAction)
+            startPlayback(it.streamUrl, resuming = true)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
-        binding.root.post { binding.recyclerChannels.requestFocus() }
+        // Rows read the EPG while being drawn, so catch up with a sync done in Definições.
+        adapter?.notifyDataSetChanged()
+        if (!isFullscreen) focusChannelList()
     }
 
     override fun onStop() {
         super.onStop()
         // A TV app in the background has no reason to keep decoding/streaming — unlike the
-        // phone app there's no PiP concept here to keep it visible.
-        player?.pause()
+        // phone app there's no PiP concept here to keep it visible. Released (not paused), so the
+        // connection doesn't count against the provider's limit; onStart() brings it back.
+        cancelFullscreenTransition()
+        stopPlayback()
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        releasePlayer()
+        cancelFullscreenTransition()
+        stopPlayback()
+    }
+
+    /** Same channel, also after a sync has replaced the rows (and so their ids). */
+    private fun isCurrent(channel: Channel): Boolean {
+        val current = currentChannel ?: return false
+        return channel.streamUrl == current.streamUrl && channel.name == current.name
+    }
+
+    /** Puts the D-pad focus on the channel being watched, or on the list's own choice. */
+    private fun focusChannelList() {
+        val list = binding.recyclerChannels
+        val index = adapter?.currentList?.indexOfFirst { isCurrent(it) } ?: -1
+        if (index >= 0) list.scrollToPosition(index)
+        list.postDelayed({
+            if (isFullscreen) return@postDelayed
+            // No channels yet: start on the "configure" button (only focusable once laid out).
+            if (binding.emptyState.visibility == View.VISIBLE && binding.emptyState.requestFocus()) return@postDelayed
+            val row = if (index >= 0) list.findViewHolderForAdapterPosition(index)?.itemView else null
+            if (row == null || !row.requestFocus()) list.requestFocus()
+        }, FOCUS_AFTER_LAYOUT_MS)
+    }
+
+    /** OK on the channel already playing goes (back) to fullscreen instead of restarting it. */
+    private fun onChannelClicked(channel: Channel) {
+        val state = player?.playbackState
+        // Also while it's refilling the buffer; not after a failure, where OK means "try again".
+        val alive = hasPlayedOnce && (state == Player.STATE_READY || state == Player.STATE_BUFFERING)
+        if (isCurrent(channel) && alive) {
+            cancelFullscreenTransition()
+            enterFullscreen()
+        } else {
+            playChannel(channel)
+        }
     }
 
     private fun setShowingFavorites(value: Boolean) {
         showingFavorites = value
-        binding.btnShowAll.setTextColor(getColor(if (!value) com.tosh.iptvplayer.R.color.on_surface else com.tosh.iptvplayer.R.color.on_surface_muted))
+        binding.btnShowAll.setTextColor(getColorStateList(if (!value) com.tosh.iptvplayer.R.color.tv_text else com.tosh.iptvplayer.R.color.tv_text_muted))
         binding.btnShowAll.setTypeface(null, if (!value) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-        binding.btnShowFavorites.setTextColor(getColor(if (value) com.tosh.iptvplayer.R.color.on_surface else com.tosh.iptvplayer.R.color.on_surface_muted))
+        binding.btnShowFavorites.setTextColor(getColorStateList(if (value) com.tosh.iptvplayer.R.color.tv_text else com.tosh.iptvplayer.R.color.tv_text_muted))
         binding.btnShowFavorites.setTypeface(null, if (value) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
         refreshList()
     }
 
     private fun refreshList() {
         val list = if (showingFavorites) favoriteChannels else allChannels
+        val wasHidden = binding.recyclerChannels.visibility != View.VISIBLE
+        val hadFocus = binding.recyclerChannels.hasFocus()
         adapter?.submitList(list)
         val empty = list.isEmpty()
         binding.emptyState.visibility = if (empty) View.VISIBLE else View.GONE
+        binding.emptyState.isFocusable = !showingFavorites
         binding.emptyState.text = getString(
             if (showingFavorites) com.tosh.iptvplayer.R.string.tv_no_favorites else com.tosh.iptvplayer.R.string.tv_no_channels
         )
-        binding.recyclerChannels.visibility = if (empty) View.GONE else View.VISIBLE
+        // A background sync can land here while fullscreen: only the stream may be visible then.
+        binding.recyclerChannels.visibility = if (empty || isFullscreen) View.GONE else View.VISIBLE
+        if (isFullscreen) binding.emptyState.visibility = View.GONE
+        if (empty && !showingFavorites && !isFullscreen && currentChannel == null) focusChannelList()
+        // At startup the list only fills up after onResume() asked for focus. Without this the
+        // remote would start on nothing (or on the header) instead of on the first channel.
+        if (!empty && !isFullscreen && !hadFocus && (awaitingFirstChannels || (wasHidden && binding.root.findFocus() == null))) {
+            awaitingFirstChannels = false
+            focusChannelList()
+        }
     }
 
     // ---------------------------------------------------------------------------------- Layout
@@ -188,14 +260,18 @@ class TvMainActivity : AppCompatActivity() {
         cancelFullscreenTransition()
         binding.header.visibility = View.VISIBLE
         binding.playerSection.visibility = View.GONE
+        adapter?.compact = false
         setWeight(binding.recyclerChannels, 1f)
-        binding.root.post { binding.recyclerChannels.requestFocus() }
+        adapter?.notifyDataSetChanged()
+        refreshList()
+        focusChannelList()
     }
 
     private fun showSplitView() {
         isFullscreen = false
+        adapter?.compact = true
         binding.header.visibility = View.VISIBLE
-        binding.recyclerChannels.visibility = View.VISIBLE
+        refreshList()
         binding.epgOverlay.visibility = View.VISIBLE
         binding.playerSection.visibility = View.VISIBLE
         setWeight(binding.recyclerChannels, 0.32f)
@@ -218,6 +294,7 @@ class TvMainActivity : AppCompatActivity() {
         if (currentChannel == null) return
         isFullscreen = true
         binding.header.visibility = View.GONE
+        binding.emptyState.visibility = View.GONE
         binding.recyclerChannels.visibility = View.GONE
         binding.epgOverlay.visibility = View.GONE
         setWeight(binding.playerSection, 1f)
@@ -230,6 +307,7 @@ class TvMainActivity : AppCompatActivity() {
         cancelFullscreenTransition()
         showSplitView()
         adapter?.notifyDataSetChanged()
+        focusChannelList()
     }
 
     private fun setWeight(view: View, weight: Float) {
@@ -253,10 +331,13 @@ class TvMainActivity : AppCompatActivity() {
         showSplitView()
         adapter?.notifyDataSetChanged()
         updateEpgDisplay()
+        focusChannelList()
         startPlayback(channel.streamUrl)
     }
 
-    private fun startPlayback(streamUrl: String) {
+    /** [resuming]: this stream was already playing before the app went to the background, so a
+     * connection error is retried even before it plays again. */
+    private fun startPlayback(streamUrl: String, resuming: Boolean = false) {
         resetReconnect()
         releasePlayer()
 
@@ -285,6 +366,8 @@ class TvMainActivity : AppCompatActivity() {
             .setStuckPlayingDetectionTimeoutMs(60_000)
             .build()
         binding.playerView.player = exoPlayer
+        // Without it the box's screensaver starts in the middle of a programme.
+        binding.playerView.keepScreenOn = true
         player = exoPlayer
 
         exoPlayer.addListener(object : Player.Listener {
@@ -311,7 +394,7 @@ class TvMainActivity : AppCompatActivity() {
 
             override fun onPlayerError(error: PlaybackException) {
                 lastErrorName = error.errorCodeName
-                if (hasPlayedOnce && isRecoverableError(error)) {
+                if ((hasPlayedOnce || resuming) && isRecoverableError(error)) {
                     recoverFromConnectionLoss()
                 } else {
                     Toast.makeText(
@@ -347,10 +430,12 @@ class TvMainActivity : AppCompatActivity() {
     private fun stopPlayback() {
         releasePlayer()
         resetReconnect()
+        binding.playerView.keepScreenOn = false
         binding.root.removeCallbacks(epgTickAction)
     }
 
     private fun releasePlayer() {
+        binding.playerView.player = null
         player?.release()
         player = null
         httpClient?.let {
@@ -519,14 +604,14 @@ class TvMainActivity : AppCompatActivity() {
         }
 
         val list = if (showingFavorites) favoriteChannels else allChannels
-        val index = list.indexOfFirst { it.tvgId == currentChannel?.tvgId && it.id == currentChannel?.id }
+        val index = list.indexOfFirst { isCurrent(it) }
         when (keyCode) {
             KeyEvent.KEYCODE_CHANNEL_UP -> {
-                if (index > 0) playChannel(list[index - 1])
+                if (index in 0 until list.size - 1) playChannel(list[index + 1])
                 return true
             }
             KeyEvent.KEYCODE_CHANNEL_DOWN -> {
-                if (index in 0 until list.size - 1) playChannel(list[index + 1])
+                if (index > 0) playChannel(list[index - 1])
                 return true
             }
         }
@@ -543,6 +628,7 @@ class TvMainActivity : AppCompatActivity() {
 
     companion object {
         private const val TV_BUFFER_SECONDS = 5
+        private const val FOCUS_AFTER_LAYOUT_MS = 50L
         // Grace period after the stream reaches READY (i.e. after the 5s buffer has filled and
         // it's genuinely playing) before the list and EPG strip get out of the way — just long
         // enough that going fullscreen doesn't feel like an abrupt cut.

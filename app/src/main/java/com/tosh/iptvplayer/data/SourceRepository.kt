@@ -2,6 +2,7 @@ package com.tosh.iptvplayer.data
 
 import android.content.Context
 import android.net.Uri
+import androidx.room.withTransaction
 import com.tosh.iptvplayer.db.AppDatabase
 import com.tosh.iptvplayer.db.FavoriteEntity
 import com.tosh.iptvplayer.db.ProgrammeEntity
@@ -18,12 +19,16 @@ import com.tosh.iptvplayer.model.PlaylistSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.BufferedInputStream
 import java.io.InputStream
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPInputStream
 
 class SourceRepository(private val context: Context) {
@@ -33,7 +38,11 @@ class SourceRepository(private val context: Context) {
     private val prefs = context.getSharedPreferences("iptv_player_prefs", Context.MODE_PRIVATE)
 
     /** In-memory EPG cache: tvg-id -> sorted list of programmes. Rebuilt whenever a source's EPG is (re)loaded. */
-    private val epgCache = HashMap<String, List<EpgProgramme>>()
+    // Concurrent: written by syncs on IO threads while the UI reads it to draw every row.
+    private val epgCache = ConcurrentHashMap<String, List<EpgProgramme>>()
+
+    /** One sync at a time: several screens each start their own automatic check. */
+    private val syncMutex = Mutex()
 
     fun getEpgSyncFrequency(): EpgSyncFrequency =
         EpgSyncFrequency.fromName(prefs.getString(PREF_EPG_SYNC_FREQUENCY, null))
@@ -60,7 +69,7 @@ class SourceRepository(private val context: Context) {
     }
 
     fun observeChannels(): Flow<List<Channel>> =
-        db.channelDao().observeAll().map { list -> list.map { it.toModel() } }
+        db.channelDao().observeAll().map { list -> list.map { it.toModel() } }.flowOn(Dispatchers.Default)
 
     fun observeSources(): Flow<List<PlaylistSource>> =
         db.sourceDao().observeAll().map { list -> list.map { it.toModel() } }
@@ -85,7 +94,7 @@ class SourceRepository(private val context: Context) {
                 .map { (_, group) ->
                     group.find { hasEpg(it.tvgId) } ?: group.find { !it.tvgId.isNullOrBlank() } ?: group.first()
                 }
-        }
+        }.flowOn(Dispatchers.Default)
 
     fun getDefaultScreen(): DefaultScreen =
         DefaultScreen.fromName(prefs.getString(PREF_DEFAULT_SCREEN, null))
@@ -147,6 +156,8 @@ class SourceRepository(private val context: Context) {
     /**
      * Adds a new playlist source: downloads/reads the M3U, parses channels, persists them,
      * then (if an EPG location was supplied) loads the EPG into the in-memory cache.
+     * Throws, saving nothing, if the playlist can't be read or has no channels. A failing EPG
+     * doesn't undo a good playlist: returns false in that case, true otherwise.
      */
     suspend fun addSource(
         name: String,
@@ -154,7 +165,7 @@ class SourceRepository(private val context: Context) {
         playlistIsFile: Boolean,
         epgLocation: String?,
         epgIsFile: Boolean
-    ) = withContext(Dispatchers.IO) {
+    ): Boolean = withContext(Dispatchers.IO) {
         val sourceModel = PlaylistSource(
             name = name,
             playlistLocation = playlistLocation,
@@ -162,23 +173,26 @@ class SourceRepository(private val context: Context) {
             epgLocation = epgLocation,
             epgIsFile = epgIsFile
         )
-        val sourceId = db.sourceDao().insert(sourceModel.toEntity())
-
-        var embeddedEpgUrl: String? = null
-        openStream(playlistLocation, playlistIsFile).use { stream ->
-            val result = M3uParser.parse(stream, sourceId)
-            db.channelDao().insertAll(result.channels.map { it.toEntity() })
-            embeddedEpgUrl = result.embeddedEpgUrl
+        // Read the playlist BEFORE saving anything, so a wrong address or a server that's down
+        // doesn't leave an empty source behind.
+        val parsed = openStream(playlistLocation, playlistIsFile).use { M3uParser.parse(it, 0L) }
+        if (parsed.channels.isEmpty()) error("A lista não tem canais")
+        val sourceId = db.withTransaction {
+            val id = db.sourceDao().insert(sourceModel.toEntity())
+            db.channelDao().insertAll(parsed.channels.map { it.copy(sourceId = id).toEntity() })
+            id
         }
+        val embeddedEpgUrl = parsed.embeddedEpgUrl
+        var epgOk = true
 
         when {
             !epgLocation.isNullOrBlank() -> {
-                loadEpg(epgLocation, epgIsFile)
+                epgOk = tryLoadEpg(epgLocation, epgIsFile)
             }
             !embeddedEpgUrl.isNullOrBlank() -> {
                 // The playlist itself advertises an EPG (url-tvg / x-tvg-url) and the user
                 // didn't set one manually: use it automatically and remember it for future syncs.
-                loadEpg(embeddedEpgUrl, isFile = false)
+                epgOk = tryLoadEpg(embeddedEpgUrl, isFile = false)
                 db.sourceDao().updateEpg(sourceId, embeddedEpgUrl, false)
             }
             !playlistIsFile -> {
@@ -187,18 +201,30 @@ class SourceRepository(private val context: Context) {
                 // the EPG lives at xmltv.php on that same server/account, without ever being
                 // declared inside the M3U. Try to derive and use it automatically.
                 val xtreamEpgUrl = deriveXtreamEpgUrl(playlistLocation)
-                if (!xtreamEpgUrl.isNullOrBlank()) {
-                    runCatching { loadEpg(xtreamEpgUrl, isFile = false) }
-                        .onSuccess { db.sourceDao().updateEpg(sourceId, xtreamEpgUrl, false) }
+                if (!xtreamEpgUrl.isNullOrBlank() && tryLoadEpg(xtreamEpgUrl, isFile = false)) {
+                    db.sourceDao().updateEpg(sourceId, xtreamEpgUrl, false)
                 }
             }
         }
         persistEpgCacheToDisk()
+        epgOk
+    }
+
+    private suspend fun tryLoadEpg(location: String, isFile: Boolean): Boolean {
+        val result = runCatching { loadEpg(location, isFile) }
+        (result.exceptionOrNull() as? kotlinx.coroutines.CancellationException)?.let { throw it }
+        return result.isSuccess
     }
 
     suspend fun removeSource(source: PlaylistSource) = withContext(Dispatchers.IO) {
         db.channelDao().deleteForSource(source.id)
         db.sourceDao().delete(source.toEntity())
+        // A playlist sent from the phone is stored by the app itself, so nobody else cleans it up.
+        val path = Uri.parse(source.playlistLocation).takeIf { it.scheme == "file" }?.path
+        if (path != null) {
+            val file = java.io.File(path)
+            if (file.parentFile == java.io.File(context.filesDir, UPLOADS_DIR)) file.delete()
+        }
     }
 
     /** (Re)loads an XMLTV EPG document into the in-memory cache. Safe to call again to refresh. */
@@ -288,6 +314,9 @@ class SourceRepository(private val context: Context) {
             runCatching {
                 openStream(source.playlistLocation, source.playlistIsFile).use { stream ->
                     val result = M3uParser.parse(stream, source.id)
+                    // Servers with a problem (expired account, maintenance) often answer 200 with
+                    // an error page. Replacing with that would wipe every channel of the source.
+                    if (result.channels.isEmpty()) error("A lista não tem canais")
                     db.channelDao().replaceForSource(source.id, result.channels.map { it.toEntity() })
                 }
             }.onSuccess { anySucceeded = true }
@@ -295,34 +324,55 @@ class SourceRepository(private val context: Context) {
         anySucceeded
     }
 
+    /** With [force] (manual sync) throws if nothing at all could be fetched; the automatic check
+     * stays silent, but isn't counted as done either, so it runs again next time. */
     suspend fun refreshAllEpg(force: Boolean = false) = withContext(Dispatchers.IO) {
+        syncMutex.withLock { refreshAllEpgLocked(force) }
+    }
+
+    private suspend fun refreshAllEpgLocked(force: Boolean) {
         // Always make sure whatever was last fetched is available immediately (fast, local),
         // regardless of whether a fresh network sync is due right now.
         restoreEpgCacheFromDisk()
 
-        if (!force && !isEpgSyncDue()) return@withContext
+        if (!force && !isEpgSyncDue()) return
 
         // Channels follow the same schedule as EPG — additions/removals/renames on the
         // provider's side show up whenever a scheduled (or manually forced) sync actually runs,
         // not just when the user explicitly pulls to refresh.
-        runCatching { refreshAllChannels() }
+        val sources = db.sourceDao().getAll()
+        if (sources.isEmpty()) return
+        val channelsOk = refreshAllChannels()
 
-        db.sourceDao().getAll().forEach { source ->
+        var epgAttempted = false
+        var epgOk = false
+        sources.forEach { source ->
             val epgLoc = source.epgLocation
             if (!epgLoc.isNullOrBlank()) {
-                runCatching { loadEpg(epgLoc, source.epgIsFile) }
+                epgAttempted = true
+                if (tryLoadEpg(epgLoc, source.epgIsFile)) epgOk = true
             } else if (!source.playlistIsFile) {
                 // Source was added before Xtream EPG auto-detection existed, or the guess
                 // simply hadn't run yet: try it now and remember it for next time if it works.
                 val xtreamEpgUrl = deriveXtreamEpgUrl(source.playlistLocation)
                 if (!xtreamEpgUrl.isNullOrBlank()) {
-                    runCatching { loadEpg(xtreamEpgUrl, isFile = false) }
-                        .onSuccess { db.sourceDao().updateEpg(source.id, xtreamEpgUrl, false) }
+                    epgAttempted = true
+                    if (tryLoadEpg(xtreamEpgUrl, isFile = false)) {
+                        epgOk = true
+                        db.sourceDao().updateEpg(source.id, xtreamEpgUrl, false)
+                    }
                 }
             }
         }
-        persistEpgCacheToDisk()
-        markEpgSynced()
+        // Offline (or every server down): keep what we had and don't count this as a sync,
+        // otherwise the next attempt would only come a whole interval (up to a week) later.
+        val synced = if (epgAttempted) epgOk else channelsOk
+        if (synced) {
+            persistEpgCacheToDisk()
+            markEpgSynced()
+        } else if (force) {
+            error("nenhuma fonte respondeu")
+        }
     }
 
     /**
@@ -333,7 +383,8 @@ class SourceRepository(private val context: Context) {
      */
     private fun deriveXtreamEpgUrl(playlistUrl: String): String? = runCatching {
         val uri = java.net.URI(playlistUrl)
-        val query = uri.query ?: return null
+        // Raw (still encoded): the values go straight into another URL below.
+        val query = uri.rawQuery ?: return null
         val params = query.split("&").mapNotNull { pair ->
             val idx = pair.indexOf('=')
             if (idx <= 0) null else pair.substring(0, idx) to pair.substring(idx + 1)
@@ -374,6 +425,7 @@ class SourceRepository(private val context: Context) {
     }
 
     companion object {
+        const val UPLOADS_DIR = "playlists"
         private const val PREF_EPG_SYNC_FREQUENCY = "epg_sync_frequency"
         private const val PREF_EPG_LAST_SYNC = "epg_last_sync_millis"
         private const val PREF_DEFAULT_SCREEN = "default_screen"

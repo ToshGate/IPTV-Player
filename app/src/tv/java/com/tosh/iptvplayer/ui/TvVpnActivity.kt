@@ -19,8 +19,13 @@ class TvVpnActivity : AppCompatActivity() {
     private val vpnRepository by lazy { (application as IptvApplication).vpnRepository }
     private lateinit var adapter: TvVpnProfileAdapter
 
-    private val pickConfigFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri ?: return@registerForActivityResult
+    private val pickConfigFile =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { importConfig(it) }
+    private val pickConfigFallback =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { importConfig(it) }
+
+    private fun importConfig(uri: android.net.Uri?) {
+        uri ?: return
         runCatching {
             val rawText = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                 ?: throw IllegalStateException("Não foi possível ler o ficheiro")
@@ -64,7 +69,7 @@ class TvVpnActivity : AppCompatActivity() {
         binding.recyclerProfiles.layoutManager = LinearLayoutManager(this)
         binding.recyclerProfiles.adapter = adapter
 
-        binding.rowAddProfile.setOnClickListener { pickConfigFile.launch(arrayOf("*/*")) }
+        binding.rowAddProfile.setOnClickListener { pickFile(pickConfigFile, pickConfigFallback) }
         binding.rowToggleConnection.setOnClickListener {
             if (vpnRepository.currentState() == Tunnel.State.UP) {
                 doDisconnect()

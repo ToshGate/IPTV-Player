@@ -80,10 +80,14 @@ class SettingsActivity : AppCompatActivity(), AddSourceDialogFragment.Listener {
         binding.appVersionSubtitle.text = "A verificar…"
         lifecycleScope.launch {
             val updateChecker = com.tosh.iptvplayer.data.UpdateChecker(this@SettingsActivity)
-            val update = runCatching { updateChecker.checkForUpdate() }.getOrNull()
+            val result = runCatching { updateChecker.checkForUpdate() }
+            (result.exceptionOrNull() as? kotlinx.coroutines.CancellationException)?.let { throw it }
+            val update = result.getOrNull()
             binding.appVersionSubtitle.text = "Versão ${com.tosh.iptvplayer.BuildConfig.VERSION_NAME}"
             if (update != null) {
                 showUpdateDialog(updateChecker, update)
+            } else if (result.isFailure) {
+                Toast.makeText(this@SettingsActivity, "Não foi possível verificar. Confirma a ligação à Internet.", Toast.LENGTH_LONG).show()
             } else {
                 Toast.makeText(this@SettingsActivity, "Já tens a versão mais recente", Toast.LENGTH_SHORT).show()
             }
@@ -272,8 +276,10 @@ class SettingsActivity : AppCompatActivity(), AddSourceDialogFragment.Listener {
             val result = runCatching {
                 repository.addSource(name, playlistLocation, playlistIsFile, epgLocation, epgIsFile)
             }
-            result.onSuccess {
-                Toast.makeText(this@SettingsActivity, "Fonte adicionada", Toast.LENGTH_SHORT).show()
+            (result.exceptionOrNull() as? kotlinx.coroutines.CancellationException)?.let { throw it }
+            result.onSuccess { epgOk ->
+                val text = if (epgOk) "Fonte adicionada" else "Fonte adicionada, mas não foi possível carregar o EPG"
+                Toast.makeText(this@SettingsActivity, text, Toast.LENGTH_LONG).show()
             }.onFailure { e ->
                 Toast.makeText(this@SettingsActivity, "Erro: ${e.message}", Toast.LENGTH_LONG).show()
             }

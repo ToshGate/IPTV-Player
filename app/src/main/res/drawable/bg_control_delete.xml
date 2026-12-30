@@ -6,4 +6,15 @@
             <solid android:color="@color/live_red_soft" />
         </shape>
     </item>
+    <!-- Focused with a remote/keyboard: the ripple alone is too faint to notice. -->
+    <item>
+        <selector>
+            <item android:state_focused="true">
+                <shape android:shape="oval">
+                    <solid android:color="@color/live_red_soft" />
+                    <stroke android:width="2dp" android:color="@color/accent" />
+                </shape>
+            </item>
+        </selector>
+    </item>
 </ripple>

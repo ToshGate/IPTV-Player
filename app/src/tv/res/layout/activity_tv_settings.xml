@@ -21,6 +21,13 @@
             android:textStyle="bold" />
 
         <LinearLayout
+            android:id="@+id/rowRemoteSetup"
+            style="@style/TvSettingsRow">
+            <TextView style="@style/TvSettingsRowTitle" android:text="@string/tv_remote_setup" />
+            <TextView style="@style/TvSettingsRowSubtitle" android:text="Adicionar listas, EPG e VPN sem escrever com o comando" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/rowVpn"
             style="@style/TvSettingsRow">
             <TextView style="@style/TvSettingsRowTitle" android:text="@string/tv_vpn" />
@@ -47,6 +54,13 @@
             style="@style/TvSettingsRow">
             <TextView style="@style/TvSettingsRowTitle" android:text="Adicionar fonte" />
             <TextView style="@style/TvSettingsRowSubtitle" android:text="Playlist M3U, URL Xtream ou ficheiro local" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowManageSources"
+            style="@style/TvSettingsRow">
+            <TextView style="@style/TvSettingsRowTitle" android:text="Gerir fontes" />
+            <TextView style="@style/TvSettingsRowSubtitle" android:text="Ver ou remover as fontes adicionadas" />
         </LinearLayout>
 
         <LinearLayout

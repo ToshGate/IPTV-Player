@@ -24,6 +24,10 @@ class TvSettingsActivity : AppCompatActivity(), AddSourceDialogFragment.Listener
         binding = ActivityTvSettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        binding.rowRemoteSetup.setOnClickListener {
+            startActivity(Intent(this, TvRemoteSetupActivity::class.java))
+        }
+
         binding.rowVpn.setOnClickListener {
             startActivity(Intent(this, TvVpnActivity::class.java))
         }
@@ -32,6 +36,10 @@ class TvSettingsActivity : AppCompatActivity(), AddSourceDialogFragment.Listener
 
         binding.rowAddSource.setOnClickListener {
             AddSourceDialogFragment().show(supportFragmentManager, "add_source")
+        }
+
+        binding.rowManageSources.setOnClickListener {
+            ManageSourcesDialogFragment().show(supportFragmentManager, "manage_sources")
         }
 
         binding.rowTheme.setOnClickListener {
@@ -104,8 +112,10 @@ class TvSettingsActivity : AppCompatActivity(), AddSourceDialogFragment.Listener
             val result = runCatching {
                 repository.addSource(name, playlistLocation, playlistIsFile, epgLocation, epgIsFile)
             }
-            result.onSuccess {
-                Toast.makeText(this@TvSettingsActivity, "Fonte adicionada", Toast.LENGTH_SHORT).show()
+            (result.exceptionOrNull() as? kotlinx.coroutines.CancellationException)?.let { throw it }
+            result.onSuccess { epgOk ->
+                val text = if (epgOk) "Fonte adicionada" else "Fonte adicionada, mas não foi possível carregar o EPG"
+                Toast.makeText(this@TvSettingsActivity, text, Toast.LENGTH_LONG).show()
             }.onFailure { e ->
                 Toast.makeText(this@TvSettingsActivity, "Erro: ${e.message}", Toast.LENGTH_LONG).show()
             }

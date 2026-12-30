@@ -3,7 +3,7 @@
     <string name="tv_all_channels">Todos os canais</string>
     <string name="tv_favorites">Favoritos</string>
     <string name="tv_settings">Definições</string>
-    <string name="tv_no_channels">Nenhum canal. Adiciona uma fonte em Definições.</string>
+    <string name="tv_no_channels">Ainda não há canais. Carrega em OK aqui para configurar pelo telemóvel.</string>
     <string name="tv_no_favorites">Ainda não tens canais favoritos. Mantém premido OK num canal para o adicionar.</string>
     <string name="tv_vpn">VPN</string>
     <string name="tv_sync_epg">Sincronizar EPG agora</string>
@@ -12,4 +12,11 @@
     <string name="tv_add_profile">Adicionar perfil</string>
     <string name="tv_connect">Ligar</string>
     <string name="tv_disconnect">Desligar</string>
+    <string name="tv_remote_setup">Configurar pelo telemóvel</string>
+    <string name="tv_remote_setup_help">1. Liga o telemóvel à mesma rede da TV.\n2. Lê o código QR com a câmara.\n3. Adiciona a lista, o EPG ou a VPN na página que se abre.</string>
+    <string name="tv_remote_setup_manual">Ou escreve este endereço no browser:</string>
+    <string name="tv_remote_setup_code">Código</string>
+    <string name="tv_remote_setup_vpn_hint">A VPN está ligada. Se a página não abrir, desliga-a primeiro.</string>
+    <string name="tv_remote_setup_waiting">À espera do telemóvel. Mantém este ecrã aberto.</string>
+    <string name="tv_remote_setup_done">Concluir</string>
 </resources>

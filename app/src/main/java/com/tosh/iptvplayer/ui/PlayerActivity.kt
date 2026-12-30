@@ -663,7 +663,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun enterPip() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        if (supportsPip()) {
             val aspectRatio = Rational(16, 9)
             val videoBounds = android.graphics.Rect()
             binding.playerView.getGlobalVisibleRect(videoBounds)
@@ -672,9 +672,15 @@ class PlayerActivity : AppCompatActivity() {
             if (!videoBounds.isEmpty) {
                 paramsBuilder.setSourceRectHint(videoBounds)
             }
-            enterPictureInPictureMode(paramsBuilder.build())
+            // Throws on some devices/states instead of returning false; never worth a crash.
+            runCatching { enterPictureInPictureMode(paramsBuilder.build()) }
         }
     }
+
+    /** Low-memory devices can run Android 8+ without PiP, and asking for it there throws. */
+    private fun supportsPip(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
@@ -850,11 +856,15 @@ class PlayerActivity : AppCompatActivity() {
         currentStreamUrl?.let { url ->
             player?.let {
                 val currentPos = it.currentPosition
+                // Read before setMediaItem(): right after it the player doesn't yet know whether
+                // the new item is live, so asking then always said "no" and the "Direto" button
+                // jumped back to the old position instead of going to the live edge.
+                val wasLive = it.isCurrentMediaItemLive || it.duration <= 0
                 it.stop()
                 it.setMediaItem(buildMediaItem(url, repository.getEffectiveBufferSettings()))
                 it.prepare()
                 it.playWhenReady = true
-                if (!it.isCurrentMediaItemLive) {
+                if (!wasLive) {
                     it.seekTo(currentPos)
                 }
                 sessionStartTime = System.currentTimeMillis()
@@ -889,7 +899,7 @@ class PlayerActivity : AppCompatActivity() {
      * channel loads, and whenever the preference itself changes in the settings popup. */
     private fun updatePipButtonVisibility() {
         binding.btnPip.visibility =
-            if (repository.isPipEnabled()) android.view.View.VISIBLE else android.view.View.GONE
+            if (supportsPip() && repository.isPipEnabled()) android.view.View.VISIBLE else android.view.View.GONE
     }
 
     private var settingsPopupWindow: android.widget.PopupWindow? = null

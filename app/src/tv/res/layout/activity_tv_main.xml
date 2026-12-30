@@ -28,7 +28,7 @@
             android:paddingHorizontal="20dp"
             android:paddingVertical="10dp"
             android:text="@string/tv_all_channels"
-            android:textColor="@color/on_surface"
+            android:textColor="@color/tv_text"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -42,7 +42,7 @@
             android:paddingHorizontal="20dp"
             android:paddingVertical="10dp"
             android:text="@string/tv_favorites"
-            android:textColor="@color/on_surface_muted"
+            android:textColor="@color/tv_text_muted"
             android:textSize="18sp" />
 
         <View
@@ -59,7 +59,7 @@
             android:paddingHorizontal="20dp"
             android:paddingVertical="10dp"
             android:text="@string/tv_settings"
-            android:textColor="@color/on_surface_muted"
+            android:textColor="@color/tv_text_muted"
             android:textSize="18sp" />
 
     </LinearLayout>
@@ -146,20 +146,24 @@
                     android:textColor="#C7CCD6"
                     android:textSize="14sp"
                     tools:text="A seguir: Jornal da Noite · 21:00" />
-
-                <TextView
-                    android:id="@+id/reconnectLabel"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:textColor="@color/accent"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    android:visibility="gone"
-                    tools:text="A reconectar…"
-                    tools:visibility="visible" />
-
             </LinearLayout>
+
+            <!-- Outside the EPG strip, so it also shows while fullscreen hides that strip. -->
+            <TextView
+                android:id="@+id/reconnectLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginTop="24dp"
+                android:background="#CC14171E"
+                android:paddingHorizontal="20dp"
+                android:paddingVertical="10dp"
+                android:textColor="@color/accent"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:text="A reconectar…"
+                tools:visibility="visible" />
 
         </FrameLayout>
 
@@ -167,13 +171,16 @@
 
     <TextView
         android:id="@+id/emptyState"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="200dp"
+        android:background="@drawable/bg_tv_row_focus"
+        android:clickable="true"
         android:layout_gravity="center"
         android:gravity="center"
         android:padding="32dp"
         android:text="@string/tv_no_channels"
-        android:textColor="@color/on_surface_muted"
+        android:textColor="@color/tv_text_muted"
         android:textSize="18sp"
         android:visibility="gone" />
 

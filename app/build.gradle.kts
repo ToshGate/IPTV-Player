@@ -24,8 +24,8 @@ android {
         applicationId = "com.tosh.iptvplayer"
         minSdk = 24
         targetSdk = 34
-        versionCode = 10
-        versionName = "1.7.0"
+        versionCode = 11
+        versionName = "1.8.0"
     }
 
     signingConfigs {
@@ -116,6 +116,9 @@ dependencies {
     // WireGuard VPN — embeddable tunnel library, used for importing/connecting with a
     // manually-exported WireGuard config (e.g. downloaded from a VPN provider's dashboard).
     implementation("com.wireguard.android:tunnel:1.0.20260102")
+
+    // QR code of the "Configurar pelo telemóvel" screen (TV only).
+    "tvImplementation"("com.google.zxing:core:3.5.3")
 
     // Encrypted storage for the imported VPN config, since it contains a private key.
     // Deprecated by Google. Only kept so VpnRepository can read profiles saved by earlier versions

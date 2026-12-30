@@ -39,24 +39,39 @@ class AddSourceDialogFragment : DialogFragment() {
     private var pickedPlaylistUri: Uri? = null
     private var pickedEpgUri: Uri? = null
 
-    private val pickPlaylistFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri ?: return@registerForActivityResult
-        requireContext().contentResolver.takePersistableUriPermission(
-            uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-        )
+    private val pickPlaylistFile =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { onPlaylistPicked(it) }
+    private val pickPlaylistFallback =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { onPlaylistPicked(it) }
+    private val pickEpgFile =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { onEpgPicked(it) }
+    private val pickEpgFallback =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { onEpgPicked(it) }
+
+    private fun onPlaylistPicked(uri: Uri?) {
+        uri ?: return
+        keepAccess(uri)
         pickedPlaylistUri = uri
         binding.playlistFileLabel.text = uri.lastPathSegment ?: uri.toString()
         binding.playlistTypeToggle.check(binding.btnPlaylistFile.id)
     }
 
-    private val pickEpgFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri ?: return@registerForActivityResult
-        requireContext().contentResolver.takePersistableUriPermission(
-            uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-        )
+    private fun onEpgPicked(uri: Uri?) {
+        uri ?: return
+        keepAccess(uri)
         pickedEpgUri = uri
         binding.epgFileLabel.text = uri.lastPathSegment ?: uri.toString()
         binding.epgTypeToggle.check(binding.btnEpgFile.id)
+    }
+
+    /** Not every provider grants long-term access (it throws then); the file can still be read
+     * now, which is all that adding the source needs. */
+    private fun keepAccess(uri: Uri) {
+        runCatching {
+            requireContext().contentResolver.takePersistableUriPermission(
+                uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -90,10 +105,14 @@ class AddSourceDialogFragment : DialogFragment() {
         binding.btnSubmit.setOnClickListener { submit() }
 
         binding.btnPickPlaylistFile.setOnClickListener {
-            pickPlaylistFile.launch(arrayOf("audio/x-mpegurl", "application/x-mpegurl", "*/*"))
+            requireContext().pickFile(
+                pickPlaylistFile, pickPlaylistFallback, arrayOf("audio/x-mpegurl", "application/x-mpegurl", "*/*")
+            )
         }
         binding.btnPickEpgFile.setOnClickListener {
-            pickEpgFile.launch(arrayOf("text/xml", "application/xml", "application/gzip", "*/*"))
+            requireContext().pickFile(
+                pickEpgFile, pickEpgFallback, arrayOf("text/xml", "application/xml", "application/gzip", "*/*")
+            )
         }
 
         binding.playlistTypeToggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
@@ -132,16 +151,8 @@ class AddSourceDialogFragment : DialogFragment() {
             val password = binding.xtreamPassword.text?.toString()?.trim().orEmpty()
             if (rawHost.isBlank() || username.isBlank() || password.isBlank()) return
 
-            // Accept the host with or without a scheme (people often paste just "servidor.com:8080").
-            val baseUrl = if (rawHost.startsWith("http://") || rawHost.startsWith("https://")) {
-                rawHost.trimEnd('/')
-            } else {
-                "http://${rawHost.trimEnd('/')}"
-            }
-            val playlistLocation = "$baseUrl/get.php?username=$username&password=$password&type=m3u_plus&output=ts"
-            val epgLocation = "$baseUrl/xmltv.php?username=$username&password=$password"
-
-            listener.onSourceConfigured(name, playlistLocation, false, epgLocation, false)
+            val urls = com.tosh.iptvplayer.data.XtreamUrls.build(rawHost, username, password)
+            listener.onSourceConfigured(name, urls.playlist, false, urls.epg, false)
             dismiss()
             return
         }

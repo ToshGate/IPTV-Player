@@ -152,8 +152,12 @@ class MainActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             repository.observeChannels().collect { channels ->
+                // Off the main thread: a playlist can have tens of thousands of channels.
+                val grouped = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    channels.groupBy { ChannelGrouping.baseName(it.name) }
+                }
                 allChannels = channels
-                groupedChannels = channels.groupBy { ChannelGrouping.baseName(it.name) }
+                groupedChannels = grouped
                 baseNameToNumber = groupedChannels.keys.withIndex().associate { (i, baseName) -> baseName to i + 1 }
                 applyFilter(binding.searchInput.text?.toString().orEmpty())
                 binding.emptyState.visibility =

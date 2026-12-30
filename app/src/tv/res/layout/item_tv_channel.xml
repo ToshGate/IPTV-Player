@@ -14,9 +14,10 @@
 
     <TextView
         android:id="@+id/channelNumber"
+        android:duplicateParentState="true"
         android:layout_width="40dp"
         android:layout_height="wrap_content"
-        android:textColor="@color/on_surface_muted"
+        android:textColor="@color/tv_text_muted"
         android:textSize="16sp"
         android:textStyle="bold"
         tools:text="12" />
@@ -36,27 +37,30 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
         android:layout_weight="1"
+        android:duplicateParentState="true"
         android:orientation="vertical">
 
         <TextView
             android:id="@+id/channelName"
+            android:duplicateParentState="true"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/on_surface"
+            android:textColor="@color/tv_text"
             android:textSize="18sp"
             android:textStyle="bold"
             tools:text="RTP 1" />
 
         <TextView
             android:id="@+id/channelEpg"
+            android:duplicateParentState="true"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/on_surface_muted"
+            android:textColor="@color/tv_text_muted"
             android:textSize="14sp"
             tools:text="Telejornal" />
 
@@ -64,13 +68,14 @@
 
     <ImageView
         android:id="@+id/channelFavoriteMark"
+        android:duplicateParentState="true"
         android:layout_width="22dp"
         android:layout_height="22dp"
         android:layout_marginStart="12dp"
         android:contentDescription="@null"
         android:src="@drawable/ic_star_filled"
         android:visibility="invisible"
-        app:tint="@color/accent"
+        app:tint="@color/tv_star"
         tools:ignore="UseAppTint" />
 
 </LinearLayout>

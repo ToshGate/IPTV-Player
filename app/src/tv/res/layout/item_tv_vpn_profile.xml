@@ -13,19 +13,21 @@
 
     <TextView
         android:id="@+id/profileName"
+        android:duplicateParentState="true"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:textColor="@color/on_surface"
+        android:textColor="@color/tv_text"
         android:textSize="17sp"
         tools:text="Perfil VPN" />
 
     <TextView
         android:id="@+id/profileSelectedMark"
+        android:duplicateParentState="true"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="✓ Selecionado"
-        android:textColor="@color/accent"
+        android:textColor="@color/tv_star"
         android:textSize="14sp"
         android:textStyle="bold"
         android:visibility="invisible" />
