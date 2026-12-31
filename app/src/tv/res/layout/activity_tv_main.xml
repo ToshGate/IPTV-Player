@@ -50,6 +50,43 @@
             android:layout_height="1dp"
             android:layout_weight="1" />
 
+        <!-- Country of the public IP + the phone app's VPN padlock; OK switches the VPN. -->
+        <LinearLayout
+            android:id="@+id/btnVpn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/bg_tv_row_focus"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="10dp">
+
+            <TextView
+                android:id="@+id/vpnLocationLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:duplicateParentState="true"
+                android:ellipsize="end"
+                android:maxWidth="260dp"
+                android:maxLines="1"
+                android:textColor="@color/tv_text_muted"
+                android:textSize="18sp"
+                tools:text="Portugal" />
+
+            <ImageView
+                android:id="@+id/vpnIcon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:duplicateParentState="true"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_vpn_off"
+                app:tint="@color/tv_text_muted" />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/btnSettings"
             android:layout_width="wrap_content"

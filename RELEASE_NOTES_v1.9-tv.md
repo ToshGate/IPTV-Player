@@ -1,4 +1,4 @@
-## IPTV Player para Android TV v1.8.1
+## IPTV Player para Android TV v1.9.0
 
 ### ✨ Novo
 
@@ -6,7 +6,10 @@
   browser do telemóvel, sem escrever com o comando.
 - **Qualidades agrupadas**: cada canal aparece uma só vez. Com o canal a dar, a tecla direita leva ao
   botão **Qualidade**; a escolha fica guardada, também nos favoritos.
+- **VPN à mão**: ao lado das Definições vês o país do teu IP público e o cadeado da VPN. OK nesse botão
+  liga ou desliga a VPN configurada.
 - Ver e remover fontes nas Definições.
+- A versão da app aparece nas Definições.
 - OK no canal em reprodução passa a ecrã inteiro.
 
 ### 🐛 Correções
@@ -18,7 +21,7 @@
 
 ### 📲 Instalação
 
-Descarrega `IPTV-Player-1.8.1-tv.apk` e instala-o na box.
+Descarrega `IPTV-Player-1.9.0-tv.apk` e instala-o na box.
 
 > ⚠️ Como não é distribuída pela Google Play, o Android pode mostrar um aviso ao instalar. A app está
 > assinada com a mesma chave das versões anteriores, por isso instala-se por cima sem perder dados.

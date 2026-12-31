@@ -73,6 +73,8 @@ class TvMainActivity : AppCompatActivity() {
         }
     }
 
+    private lateinit var vpnBadge: TvVpnBadge
+
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -103,6 +105,14 @@ class TvMainActivity : AppCompatActivity() {
         // Change animations swap the row views too, which also loses the focus.
         binding.recyclerChannels.itemAnimator = null
 
+        vpnBadge = TvVpnBadge(
+            this, (application as IptvApplication).vpnRepository,
+            binding.btnVpn, binding.vpnLocationLabel, binding.vpnIcon,
+            onRouteChanged = {
+                // The stream still hangs on the old route: open it again through the new one.
+                currentChannel?.let { startPlayback(it.streamUrl, resuming = true) }
+            }
+        )
         binding.btnQuality.setOnClickListener { showQualityDialog() }
         binding.btnShowAll.setOnClickListener { setShowingFavorites(false) }
         binding.btnShowFavorites.setOnClickListener { setShowingFavorites(true) }
@@ -157,6 +167,7 @@ class TvMainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        vpnBadge.start()
         // Back from Definições/Home/standby with a channel selected: start it again from the live
         // edge. The box may still be reconnecting to the network, hence resuming = true.
         currentChannel?.let {
@@ -174,6 +185,7 @@ class TvMainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        vpnBadge.stop()
         // A TV app in the background has no reason to keep decoding/streaming — unlike the
         // phone app there's no PiP concept here to keep it visible. Released (not paused), so the
         // connection doesn't count against the provider's limit; onStart() brings it back.
@@ -688,6 +700,12 @@ class TvMainActivity : AppCompatActivity() {
     // Remote "channel up/down" buttons, where the device/remote sends them — moves the current
     // selection in the still-visible list without needing to grab D-pad focus there first.
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        // While only browsing, right is a shortcut to the header, which would otherwise be a long
+        // way up from the middle of a list with hundreds of channels.
+        if (currentChannel == null && keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && binding.recyclerChannels.hasFocus()) {
+            binding.btnVpn.requestFocus()
+            return true
+        }
         if (currentChannel == null) return super.onKeyDown(keyCode, event)
 
         // Any remote press while fullscreen just brings the list and EPG back — it needs to be

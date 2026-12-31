@@ -59,6 +59,9 @@ class TvSettingsActivity : AppCompatActivity(), AddSourceDialogFragment.Listener
             updateLabels()
         }
 
+        val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty().removeSuffix("-tv")
+        binding.versionLabel.text = getString(com.tosh.iptvplayer.R.string.tv_version, version)
+
         updateLabels()
     }
 

@@ -21,4 +21,10 @@
     <string name="tv_remote_setup_done">Concluir</string>
     <string name="tv_quality_button">Qualidade: %1$s ›</string>
     <string name="tv_quality_title">Qualidade de %1$s</string>
+    <string name="tv_version">Versão %1$s</string>
+    <string name="tv_location_loading">A localizar…</string>
+    <string name="tv_location_unknown">Sem localização</string>
+    <string name="tv_vpn_connecting">A ligar VPN…</string>
+    <string name="tv_vpn_disconnecting">A desligar VPN…</string>
+    <string name="tv_vpn_no_profile">Primeiro envia o ficheiro .conf da VPN a partir do telemóvel</string>
 </resources>

@@ -3,7 +3,17 @@
 Todas as alterações relevantes deste projeto. Formato inspirado em
 [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/).
 
-## [1.8.1] - 2026-12-30
+## [1.9.0] - 2026-12-31
+
+### Adicionado
+- **TV:** no cabeçalho, o país do IP público e o cadeado da VPN. OK liga ou desliga a VPN configurada e
+  o canal em reprodução é reaberto pela nova ligação.
+- **TV:** versão da app nas Definições.
+
+### Alterado
+- **TV:** na lista de canais, a tecla direita leva ao botão da VPN.
+
+## 1.8.1 - 2026-12-30 (não publicada; incluída na 1.9.0)
 
 ### Adicionado
 - **TV:** escolha da qualidade de cada canal, também nos favoritos. A escolha fica guardada.
@@ -17,7 +27,7 @@ Todas as alterações relevantes deste projeto. Formato inspirado em
 - **TV:** ao adicionar ou remover um favorito, a seleção saltava para o separador "Todos os canais".
 - **TV:** ao sair de um canal, a lista volta a esse canal em vez de ao início.
 
-## 1.8.0 - 2026-12-30 (não publicada; incluída na 1.8.1)
+## 1.8.0 - 2026-12-30 (não publicada; incluída na 1.9.0)
 
 ### Adicionado
 - **TV:** configuração pelo telemóvel. A TV mostra um código QR e a lista, o EPG e a VPN
@@ -81,6 +91,6 @@ Todas as alterações relevantes deste projeto. Formato inspirado em
 ### Corrigido
 - *Crash* ao tocar num canal com o Picture-in-Picture a ser fechado pelo sistema.
 
-[1.8.1]: https://github.com/ToshGate/iptv-player/compare/v1.7.0...v1.8.1
+[1.9.0]: https://github.com/ToshGate/iptv-player/compare/v1.7.0...v1.9.0
 [1.7.0]: https://github.com/ToshGate/iptv-player/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/ToshGate/iptv-player/compare/v1.5.2...v1.6.0

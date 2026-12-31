@@ -3,7 +3,7 @@
 <p align="center">
   <img alt="Android 7.0+" src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Android TV" src="https://img.shields.io/badge/Android%20TV-suportado-3DDC84?logo=androidtv&logoColor=white">
-  <img alt="Versão" src="https://img.shields.io/badge/versão-1.8.1-blue">
+  <img alt="Versão" src="https://img.shields.io/badge/versão-1.9.0-blue">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white">
   <img alt="Licença MIT" src="https://img.shields.io/badge/licença-MIT-green">
   <img alt="Desenvolvido com IA" src="https://img.shields.io/badge/desenvolvido%20com-IA-orange">
@@ -60,6 +60,9 @@ há teclas de canal seguinte/anterior, favoritos (pressão longa em OK) e recone
 Cada canal aparece uma só vez, com todas as qualidades da lista (HD, FHD, 4K…). Com o canal a dar,
 a tecla **direita** leva ao botão **Qualidade** (ou carrega em **Menu**); a escolha fica guardada.
 
+No cabeçalho, ao lado das Definições, vê-se o país do IP público e o cadeado da VPN; OK nesse botão liga
+ou desliga a VPN configurada. A partir da lista de canais, a tecla **direita** leva até lá.
+
 ### Configurar a TV pelo telemóvel
 
 Em **Definições → Configurar pelo telemóvel**, a TV mostra um código QR. Lê-o com um telemóvel ligado
@@ -103,9 +106,9 @@ vez. A ligação é HTTP simples dentro da rede local: usa-a só numa rede de co
    `./gradlew installMobileDebug` / `./gradlew installTvDebug`.
 4. Corre num dispositivo ou emulador com Android 7.0 (API 24) ou superior.
 
-Não há nenhuma chave de API, credencial ou configuração de assinatura no repositório — a app não
-depende de nenhum serviço de terceiros além dos servidores IPTV que o próprio utilizador configurar
-dentro da app.
+Não há nenhuma chave de API, credencial ou configuração de assinatura no repositório. Além dos
+servidores IPTV e da VPN que o próprio utilizador configurar, a app só contacta os serviços indicados em
+[Notas](#notas).
 
 ### Build de release (assinada)
 
@@ -120,8 +123,10 @@ compilar normalmente, apenas sem assinatura. Para gerar os APK:
 - A app permite tráfego HTTP sem encriptação (`usesCleartextTraffic`), porque muitos servidores
   IPTV/Xtream Codes ainda operam apenas em HTTP simples.
 - Os dados de configuração (fontes, favoritos, EPG) ficam guardados apenas localmente no
-  dispositivo, na base de dados da própria app — nada é enviado para nenhum servidor externo pela
-  própria aplicação.
+  dispositivo, na base de dados da própria app.
+- A versão de telemóvel consulta o GitHub para saber se há atualizações. A versão TV consulta uma página
+  pública da Cloudflare para saber o país do IP público. Como em qualquer pedido, esses serviços veem o
+  IP; a app não lhes envia mais nada.
 
 ## Licença
 

@@ -1,4 +1,4 @@
-## IPTV Player v1.8.1
+## IPTV Player v1.9.0
 
 Versão de correções para telemóvel e tablet.
 
@@ -19,8 +19,8 @@ Versão de correções para telemóvel e tablet.
 
 ### 📲 Instalação
 
-Descarrega `IPTV-Player-1.8.1.apk` e abre-o. A versão para Android TV está numa
-[release à parte](https://github.com/ToshGate/iptv-player/releases/tag/v1.8.1-tv).
+Descarrega `IPTV-Player-1.9.0.apk` e abre-o. A versão para Android TV está numa
+[release à parte](https://github.com/ToshGate/iptv-player/releases/tag/v1.9.0-tv).
 
 > ⚠️ Como não é distribuída pela Google Play, o Android pode mostrar um aviso ao instalar. A app está
 > assinada com a mesma chave das versões anteriores, por isso instala-se por cima sem perder dados.
